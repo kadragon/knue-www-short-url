@@ -1,6 +1,6 @@
 // GENERATED FROM SPEC-ui-handlers
 
-import { inspectShortUrl, type InspectionResult } from './urlEncoder';
+import { inspectBatch, type InspectionRow } from './inspectionBatch';
 import { ERROR_MESSAGES } from './constants';
 import { logError } from './errorLogger';
 import { t } from './i18n';
@@ -94,12 +94,6 @@ export function createCopyClickHandler(url: string) {
     event.preventDefault();
     await handleCopyToClipboard(url);
   };
-}
-
-interface InspectionRow extends InspectionResult {
-  line: number;
-  input: string;
-  expected?: string;
 }
 
 // Ephemeral state only: locale changes preserve the current draft and results.
@@ -201,17 +195,7 @@ export function renderInspection(root: HTMLElement): void {
   });
   run.addEventListener('click', () => {
     inspectionInput = textarea.value;
-    const now = Date.now();
-    inspectionRows = inspectionInput.split(/\r?\n/).flatMap((line, index) => {
-      if (!line.trim()) return [];
-      const columns = line.split('\t');
-      const [input, expected] = columns.map((value) => value.trim());
-      const result: InspectionResult =
-        columns.length > 2
-          ? { status: 'invalid', reason: 'INSPECT_COLUMNS_ERROR' }
-          : inspectShortUrl(input, expected, now);
-      return [{ ...result, line: index + 1, input, expected }];
-    });
+    inspectionRows = inspectBatch(inspectionInput);
     inspectionFeedback = inspectionRows.length ? undefined : 'INSPECT_EMPTY';
     renderInspection(root);
     root.querySelector<HTMLButtonElement>('#inspect-run')?.focus();
