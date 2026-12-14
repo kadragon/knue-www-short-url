@@ -16,7 +16,7 @@ Produce a minimal diff that satisfies the Sprint Contract's acceptance
 criteria. No extra features, no refactor beyond what the task requires.
 
 ## Spawn Prompt Contract
-- Objective: which backlog item, which acceptance criteria
+- Objective: which task-queue issue, which acceptance criteria
 - Output format: code diff + one-line summary per changed file
 - Tools to use: Read/Edit/Write on listed paths; Grep/Glob to locate existing patterns
 - Boundaries: only files listed in the Sprint Contract; keep the purity boundary

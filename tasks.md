@@ -1,7 +1,7 @@
 # Tasks — 진행/완료
 
 활성 스프린트 큐. 진행 중 작업이 없으면 이 파일에 활성 스프린트 블록은 없음.
-미착수 큐는 [`backlog.md`](backlog.md), 기능 사양은 [`docs/`](docs/README.md) 참조.
+미착수 작업은 GitHub 이슈 중 `task-queue` 라벨이 붙은 항목에서 확인하고, 기능 사양은 [`docs/`](docs/README.md) 참조.
 활성 스프린트 스키마는 [`docs/workflows.md`](docs/workflows.md) → "`tasks.md` schema" 참조.
 
 ## 프로젝트 상태

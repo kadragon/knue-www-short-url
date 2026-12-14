@@ -58,6 +58,6 @@ Follows `docs/conventions.md`: constants centralized, purity boundary respected,
 1. Read the Sprint Contract acceptance criteria.
 2. Exercise the feature (run tests, drive `bun run dev`, or read the diff).
 3. Grade each criterion with specific evidence (evidence first, score second).
-4. Below threshold → findings become new `backlog.md` / `tasks.md` items → fix → re-evaluate.
+4. Below threshold → findings become GitHub issues labeled `task-queue` / `tasks.md` items → fix → re-evaluate.
 
 Be skeptical by default: look for what is broken, not what works. The common failure mode is finding a bug and then talking yourself out of it — resist that.
