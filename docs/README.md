@@ -1,6 +1,6 @@
 # docs
 
-Project specs and design docs. Work queue lives at the repo root: [`backlog.md`](../backlog.md), [`tasks.md`](../tasks.md).
+Project specs and design docs. Unstarted work is tracked in GitHub issues labeled `task-queue`; [`tasks.md`](../tasks.md) is reserved for active sprint contracts.
 
 ## Harness
 

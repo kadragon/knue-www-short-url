@@ -13,7 +13,7 @@ Triggers must be measurable. No subjective conditions like "complex change" — 
 | Trigger (objective) | Delegate to | Mode | Gate |
 |---|---|---|---|
 | Target area >3 files AND not explored this session | `explorer` (sonnet) | sub-agent | Conditional |
-| Backlog implementation task, ≥1 file to edit | `implementer` (sonnet) | sub-agent | Conditional (≤2 files & non-`[FEAT]` → inline) |
+| Task-queue issue implementation, ≥1 file to edit | `implementer` (sonnet) | sub-agent | Conditional (≤2 files & non-`[FEAT]` → inline) |
 | After implementation (always) | `qa-verifier` (sonnet) | sub-agent | **Mandatory, blocking** |
 | User-facing feature complete | `product-evaluator` (opus) | sub-agent | Optional |
 | Same failure twice | `codex:rescue` / deep investigation | sub-agent | Escalation |
@@ -25,7 +25,7 @@ The QA gate is a hard stop: if the agent that implemented also verifies, that is
 Every subagent spawn passes 4 fields — missing any → reject the spawn.
 
 ```markdown
-- Objective: what to accomplish (which backlog item, which acceptance criteria)
+- Objective: what to accomplish (which task-queue issue, which acceptance criteria)
 - Output format: diff / table / report / verdict — be concrete
 - Tools to use: which of the role's allowlist to prioritize
 - Boundaries: files/modules that must NOT be touched
@@ -54,5 +54,5 @@ Define reusable roles once in `.claude/agents/{role}.md`. Starter pack: `impleme
 ## Applying subagent output
 
 - Structural fix (typo, missing import) → apply in the current cycle.
-- Behavioral change (new feature, changed logic) → record in `backlog.md`, do not apply directly.
+- Behavioral change (new feature, changed logic) → record as a GitHub issue labeled `task-queue`, do not apply directly.
 - Contradicts a design doc → report both options to the user, do not choose.

@@ -28,7 +28,7 @@ Mechanically enforced invariants. Violations block commit/CI.
 Delegation is a golden principle — skipping a mandatory gate is a violation. Full routing/model/brief format in `docs/delegation.md`. Small repo → inline is usually correct.
 
 - After implementation, **always** spawn `qa-verifier` (the implementing agent must not self-verify — hard stop).
-- Target area >3 files AND not explored → `explorer`. Backlog implementation (≥1 file, non-trivial) → `implementer`.
+- Target area >3 files AND not explored → `explorer`. Task-queue issue implementation (≥1 file, non-trivial) → `implementer`.
 - Role definitions: `.claude/agents/{implementer,explorer,qa-verifier,product-evaluator}.md`.
 
 ## Token Economy
@@ -56,7 +56,7 @@ Applies every message — keep the context window lean.
 
 ## Work Queue
 
-- Active/done: `tasks.md` (exists only during an active sprint) · unstarted backlog: `backlog.md`. Items use `- [ ]` / `- [>]` / `- [x]` checkboxes.
+- Active/done: `tasks.md` (exists only during an active sprint) · unstarted work: GitHub issues labeled `task-queue`.
 
 ## Maintenance
 

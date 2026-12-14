@@ -7,7 +7,7 @@ Standard cycles per work type. Pick one primary workflow per cycle. Small solo r
 The default cycle for behavioral changes. Delegation checkpoints are named steps, not optional suggestions.
 
 **Step 0: Sync, then branch**
-Run `git fetch origin && git log --oneline main..origin/main` **before picking work**, and pull if `main` is behind. A clean `git status` says nothing about whether `main` is current — this repo gets worked on from more than one checkout, so `backlog.md` on a stale `main` can advertise items that are already merged. Skipping this once cost a full duplicate SEO sprint (PR #58, closed as superseded by #52).
+Run `git fetch origin && git log --oneline main..origin/main` **before picking work**, and pull if `main` is behind. A clean `git status` says nothing about whether `main` is current — this repo gets worked on from more than one checkout, so a stale base can lead to duplicate implementation work. Skipping this once cost a full duplicate SEO sprint (PR #58, closed as superseded by #52). The GitHub issues labeled `task-queue` are the source of truth for unstarted work.
 
 Then ensure a feature branch before any edit. If on `main`, run `git checkout -b <type>/<slug>` (`feat/`, `fix/`, `refactor/` …). Never edit `main` directly.
 
@@ -17,7 +17,7 @@ Check the objective triggers in `docs/delegation.md`:
 - Otherwise → proceed inline. (This repo is small, so most work stays inline.)
 
 **Step 2: Sprint Contract**
-Define "done" before writing code, using the `docs/eval-criteria.md` → "Sprint Contract" template. Write testable acceptance criteria per item. When starting from a `backlog.md` group, record the Sprint Contract in `tasks.md` (schema below).
+Define "done" before writing code, using the `docs/eval-criteria.md` → "Sprint Contract" template. Write testable acceptance criteria per issue. Record the Sprint Contract in `tasks.md` (schema below).
 
 **Step 3: Implement**
 - ≤2 files AND not `[FEAT]`/`[REFACTOR]` → edit inline.
@@ -42,8 +42,8 @@ Vitest is present → for bug fixes write a reproducing test first, then a minim
 # <Sprint title>
 status: active   # open | active | done
 
-## Covers            # when sourced from backlog.md, copy target items verbatim
-- [ ] <backlog item>
+## Covers            # when sourced from task-queue issues, list each covered ref and title
+- #<issue-number> <issue title>
 
 ## Scope
 ## Acceptance criteria   # one testable checkbox per item
@@ -54,11 +54,11 @@ status: active   # open | active | done
 
 ## `plan` — Spec generation
 
-Expand a short prompt into `docs/design/{feature}.md` (user stories, tech design, phased features). No granular implementation details. After user approval, generate `backlog.md` items. Skip for trivial features.
+Expand a short prompt into `docs/design/{feature}.md` (user stories, tech design, phased features). No granular implementation details. After user approval, create GitHub issues labeled `task-queue`. Skip for trivial features.
 
 ## `draft` — Documentation
 
-Write/update `docs/`. Ground every claim in current code. Never modify production code. Record any missing constraint discovered into `backlog.md` / `tasks.md`.
+Write/update `docs/`. Ground every claim in current code. Never modify production code. Record any missing constraint discovered as a GitHub issue labeled `task-queue` / in `tasks.md` when it belongs to the active sprint.
 
 ## `explore` — Research
 
@@ -66,7 +66,7 @@ State the question → research/prototype → report options and tradeoffs → d
 
 ## `sweep` — Garbage collection
 
-Fight entropy between features: lint scan, doc drift, dead code. Fix trivials inline; push complex items to `backlog.md`.
+Fight entropy between features: lint scan, doc drift, dead code. Fix trivials inline; file complex items as GitHub issues labeled `task-queue`.
 
 ---
 
