@@ -2,6 +2,7 @@ import Sqids from 'sqids';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { encodeURL, decodeURL, inspectShortUrl } from '../src/urlEncoder';
 import { setLocale } from '../src/i18n';
+import { inspectBatch } from '../src/inspectionBatch';
 const now = Date.parse('2026-10-22T03:00:00Z');
 const params = { site: 'www', key: 1, bbsNo: 2, nttNo: 3 };
 const code = encodeURL(params, now).code!;
@@ -9,6 +10,28 @@ const short = `https://www.knue.ac.kr/s/?${code}`;
 const original = decodeURL(code, now).url!;
 describe('short URL inspection', () => {
   beforeEach(() => setLocale('ko'));
+  it('preserves source lines and inspects rows around a column error at the same instant', () => {
+    const timed = encodeURL({ ...params, expDays: 1 }, now).code!;
+    const link = `https://www.knue.ac.kr/s/?${timed}`;
+    const text = ` ${link} \t ${original} \r\n  \r\nbad\tvalue\textra\n${link}`;
+    const midnight = Date.parse('2026-10-24T00:00:00+09:00');
+    expect(inspectBatch(text, midnight - 1)).toMatchObject([
+      { line: 1, input: link, expected: original, status: 'valid' },
+      {
+        line: 3,
+        input: 'bad',
+        expected: 'value',
+        status: 'invalid',
+        reason: 'INSPECT_COLUMNS_ERROR',
+      },
+      { line: 4, input: link, status: 'valid' },
+    ]);
+    expect(inspectBatch(text, midnight).map((row) => row.status)).toEqual([
+      'expired',
+      'invalid',
+      'expired',
+    ]);
+  });
   it('classifies valid, expired, invalid and mismatched links without losing restored URLs', () => {
     expect(inspectShortUrl(short, undefined, now)).toMatchObject({
       status: 'valid',

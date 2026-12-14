@@ -37,6 +37,8 @@ Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it tes
 
 `?inspect=1` is handled before encode/decode routing. `validators.ts` validates
 complete short URLs and compares expected originals; `urlEncoder.ts` exposes the
-pure `inspectShortUrl` API using the shared decoding core. `uiHandlers.ts` owns
+pure `inspectShortUrl` API using the shared decoding core. `inspectionBatch.ts`
+parses tab-separated rows, preserves source line numbers, and uses one inspection
+time for the entire batch. `uiHandlers.ts` owns
 the inspection form, ephemeral draft/results, safe text rendering, and clipboard
 feedback. No inspection path calls analytics or initiates navigation.
