@@ -2,7 +2,7 @@ import Sqids from 'sqids';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { encodeURL, decodeURL, inspectShortUrl } from '../src/urlEncoder';
 import { setLocale } from '../src/i18n';
-import { inspectBatch } from '../src/inspectionBatch';
+import { formatProblemRows, inspectBatch } from '../src/inspectionBatch';
 const now = Date.parse('2026-10-22T03:00:00Z');
 const params = { site: 'www', key: 1, bbsNo: 2, nttNo: 3 };
 const code = encodeURL(params, now).code!;
@@ -31,6 +31,15 @@ describe('short URL inspection', () => {
       'invalid',
       'expired',
     ]);
+  });
+  it('formats only the problem rows, in the active locale', () => {
+    const rows = inspectBatch(`${short}\n\nbad\t${original}`, now);
+    expect(formatProblemRows(rows)).toBe(
+      `3\tbad\t${original}\t형식 오류\thttps://www.knue.ac.kr/s/?코드 형식의 단축 URL을 입력하세요.`
+    );
+    setLocale('en');
+    expect(formatProblemRows(rows)).toContain('\tInvalid format\t');
+    expect(formatProblemRows(rows.slice(0, 1))).toBe('');
   });
   it('classifies valid, expired, invalid and mismatched links without losing restored URLs', () => {
     expect(inspectShortUrl(short, undefined, now)).toMatchObject({

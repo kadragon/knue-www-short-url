@@ -1,6 +1,11 @@
 // GENERATED FROM SPEC-ui-handlers
 
-import { inspectBatch, type InspectionRow } from './inspectionBatch';
+import {
+  formatProblemRows,
+  inspectBatch,
+  statusLabel,
+  type InspectionRow,
+} from './inspectionBatch';
 import { ERROR_MESSAGES } from './constants';
 import { logError } from './errorLogger';
 import { t } from './i18n';
@@ -100,12 +105,6 @@ export function createCopyClickHandler(url: string) {
 let inspectionInput = '';
 let inspectionRows: InspectionRow[] = [];
 let inspectionFeedback: keyof typeof ERROR_MESSAGES | undefined;
-const statusMessages = {
-  valid: 'INSPECT_VALID',
-  expired: 'INSPECT_EXPIRED',
-  invalid: 'INSPECT_INVALID',
-  mismatch: 'INSPECT_MISMATCH',
-} as const;
 
 /** Render a local-only inspection form. All pasted content is rendered as text. */
 export function renderInspection(root: HTMLElement): void {
@@ -137,7 +136,7 @@ export function renderInspection(root: HTMLElement): void {
   copy.id = 'inspect-copy';
   copy.type = 'button';
   copy.textContent = t('INSPECT_COPY');
-  copy.disabled = !inspectionRows.some((row) => row.status !== 'valid');
+  copy.disabled = !formatProblemRows(inspectionRows);
   const feedback = document.createElement('p');
   feedback.setAttribute('role', 'status');
   feedback.textContent = inspectionFeedback
@@ -174,7 +173,7 @@ export function renderInspection(root: HTMLElement): void {
       String(row.line),
       row.input,
       row.url ?? '—',
-      t(statusMessages[row.status]),
+      statusLabel(row),
       t(row.reason),
     ]) {
       const cell = document.createElement('td');
@@ -202,18 +201,7 @@ export function renderInspection(root: HTMLElement): void {
   });
   copy.addEventListener('click', async () => {
     const copiedRows = inspectionRows;
-    const text = inspectionRows
-      .filter((row) => row.status !== 'valid')
-      .map((row) =>
-        [
-          row.line,
-          row.input,
-          row.expected ?? '',
-          t(statusMessages[row.status]),
-          t(row.reason),
-        ].join('\t')
-      )
-      .join('\n');
+    const text = formatProblemRows(copiedRows);
     let copyFeedback: keyof typeof ERROR_MESSAGES;
     try {
       if (!navigator.clipboard) {
