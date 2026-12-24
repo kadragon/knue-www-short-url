@@ -106,7 +106,7 @@ function decodeURL(code: string)
 
 **Output Format**:
 - URL: `https://www.knue.ac.kr/{site}/selectBbsNttView.do?key={key}&bbsNo={bbsNo}&nttNo={nttNo}`
-- site: siteMapReverse[siteNum]
+- site: siteMapReverse.get(siteNum)
 
 ---
 

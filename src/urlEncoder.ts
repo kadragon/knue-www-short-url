@@ -120,11 +120,10 @@ export function encodeURL(
   { site, key, bbsNo, nttNo, expDays }: EncodeParams,
   now: number = Date.now()
 ): EncodeResult {
-  // Own keys only: names such as 'constructor' resolve to inherited values.
-  if (!Object.prototype.hasOwnProperty.call(siteMap, site)) {
+  const siteNum = siteMap.get(site);
+  if (siteNum === undefined) {
     return { error: t('UNSUPPORTED_SITE', site) };
   }
-  const siteNum = siteMap[site];
   if (!isValidNumber(key) || !isValidNumber(bbsNo) || !isValidNumber(nttNo)) {
     return { error: t('INVALID_NUMERIC_PARAMS') };
   }
@@ -196,7 +195,7 @@ function decodeDetails(
 
   const expired = arr.length === 5 && toKstEpochDay(now) > expiryEpochDay;
 
-  const site = siteMapReverse[siteNum];
+  const site = siteMapReverse.get(siteNum);
   if (!site) {
     return { reason: 'UNKNOWN_SITE_CODE', expired };
   }

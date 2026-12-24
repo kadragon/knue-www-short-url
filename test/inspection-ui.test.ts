@@ -42,8 +42,12 @@ describe('inspection screen', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     document.querySelector<HTMLButtonElement>('#inspect-copy')!.click();
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledOnce());
-    expect(writeText.mock.calls[0][0]).toContain('3\t<img');
-    expect(writeText.mock.calls[0][0]).not.toContain(`1\t${link}`);
+    expect(writeText.mock.calls[0][0]).toBe(
+      [
+        '3\t<img src=x onerror=alert(1)>\t\tInvalid format\tEnter a short URL in the form https://www.knue.ac.kr/s/?code.',
+        `4\t${link}\t${original.replace('nttNo=3', 'nttNo=9')}\tOriginal mismatch\tThe expected original differs from the restored URL or has an invalid format.`,
+      ].join('\n')
+    );
     writeText.mockRejectedValue(new Error('denied'));
     document.querySelector<HTMLButtonElement>('#inspect-copy')!.click();
     await vi.waitFor(() =>
@@ -74,11 +78,19 @@ describe('inspection screen', () => {
     renderInspection(document.getElementById('result')!);
     input().value = `https://www.knue.ac.kr/s/?${'a'.repeat(20)}\n${link}`;
     run();
+    expect(document.querySelector<HTMLButtonElement>('#inspect-copy')!.disabled).toBe(false);
     const rows = document.querySelectorAll<HTMLTableRowElement>('tbody tr');
     expect(rows).toHaveLength(2);
     expect(rows[0].dataset.status).toBe('invalid');
     expect(rows[1].dataset.status).toBe('valid');
     expect(rows[1].textContent).toContain(original);
+  });
+  it('keeps copying disabled when every row is valid', () => {
+    renderInspection(document.getElementById('result')!);
+    input().value = link;
+    run();
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(document.querySelector<HTMLButtonElement>('#inspect-copy')!.disabled).toBe(true);
   });
   it('copies both expiry and expected-original mismatch reasons', async () => {
     renderInspection(document.getElementById('result')!);

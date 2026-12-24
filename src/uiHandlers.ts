@@ -1,9 +1,40 @@
 // GENERATED FROM SPEC-ui-handlers
 
-import { inspectBatch, type InspectionRow } from './inspectionBatch';
+import {
+  formatProblemRows,
+  inspectBatch,
+  statusLabel,
+  type InspectionRow,
+} from './inspectionBatch';
 import { ERROR_MESSAGES } from './constants';
 import { logError } from './errorLogger';
 import { t } from './i18n';
+
+type ClipboardOutcome = 'CLIPBOARD_COPIED' | 'CLIPBOARD_NOT_SUPPORTED' | 'CLIPBOARD_COPY_FAILED';
+
+/**
+ * Writes text to the clipboard and reports the outcome once, as a message key.
+ *
+ * Callers choose how to show it. An unsupported clipboard is reported
+ * synchronously; `error` is the cause of a failed write.
+ */
+async function writeClipboard(
+  text: string,
+  report: (outcome: ClipboardOutcome, error?: unknown) => void
+): Promise<void> {
+  let outcome: ClipboardOutcome = 'CLIPBOARD_NOT_SUPPORTED';
+  let cause: unknown;
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      outcome = 'CLIPBOARD_COPIED';
+    }
+  } catch (error) {
+    outcome = 'CLIPBOARD_COPY_FAILED';
+    cause = error;
+  }
+  report(outcome, cause);
+}
 
 /**
  * Copies a short URL to the clipboard and provides user feedback.
@@ -26,18 +57,10 @@ import { t } from './i18n';
  * // alert('Automatic copy is not supported in this environment. Please copy manually.').
  */
 export async function handleCopyToClipboard(url: string): Promise<void> {
-  try {
-    if (!navigator.clipboard) {
-      alert(t('CLIPBOARD_NOT_SUPPORTED'));
-      return;
-    }
-
-    await navigator.clipboard.writeText(url);
-    alert(t('CLIPBOARD_COPIED'));
-  } catch (error) {
-    logError('Clipboard', error);
-    alert(t('CLIPBOARD_COPY_FAILED'));
-  }
+  await writeClipboard(url, (outcome, error) => {
+    if (outcome === 'CLIPBOARD_COPY_FAILED') logError('Clipboard', error);
+    alert(t(outcome));
+  });
 }
 
 /**
@@ -100,12 +123,6 @@ export function createCopyClickHandler(url: string) {
 let inspectionInput = '';
 let inspectionRows: InspectionRow[] = [];
 let inspectionFeedback: keyof typeof ERROR_MESSAGES | undefined;
-const statusMessages = {
-  valid: 'INSPECT_VALID',
-  expired: 'INSPECT_EXPIRED',
-  invalid: 'INSPECT_INVALID',
-  mismatch: 'INSPECT_MISMATCH',
-} as const;
 
 /** Render a local-only inspection form. All pasted content is rendered as text. */
 export function renderInspection(root: HTMLElement): void {
@@ -137,7 +154,7 @@ export function renderInspection(root: HTMLElement): void {
   copy.id = 'inspect-copy';
   copy.type = 'button';
   copy.textContent = t('INSPECT_COPY');
-  copy.disabled = !inspectionRows.some((row) => row.status !== 'valid');
+  copy.disabled = !formatProblemRows(inspectionRows);
   const feedback = document.createElement('p');
   feedback.setAttribute('role', 'status');
   feedback.textContent = inspectionFeedback
@@ -174,7 +191,7 @@ export function renderInspection(root: HTMLElement): void {
       String(row.line),
       row.input,
       row.url ?? '—',
-      t(statusMessages[row.status]),
+      statusLabel(row),
       t(row.reason),
     ]) {
       const cell = document.createElement('td');
@@ -202,32 +219,11 @@ export function renderInspection(root: HTMLElement): void {
   });
   copy.addEventListener('click', async () => {
     const copiedRows = inspectionRows;
-    const text = inspectionRows
-      .filter((row) => row.status !== 'valid')
-      .map((row) =>
-        [
-          row.line,
-          row.input,
-          row.expected ?? '',
-          t(statusMessages[row.status]),
-          t(row.reason),
-        ].join('\t')
-      )
-      .join('\n');
-    let copyFeedback: keyof typeof ERROR_MESSAGES;
-    try {
-      if (!navigator.clipboard) {
-        copyFeedback = 'CLIPBOARD_NOT_SUPPORTED';
-      } else {
-        await navigator.clipboard.writeText(text);
-        copyFeedback = 'CLIPBOARD_COPIED';
-      }
-    } catch {
-      copyFeedback = 'CLIPBOARD_COPY_FAILED';
-    }
-    if (inspectionRows !== copiedRows || !root.contains(feedback)) return;
-    inspectionFeedback = copyFeedback;
-    feedback.textContent = t(copyFeedback);
+    await writeClipboard(formatProblemRows(copiedRows), (outcome) => {
+      if (inspectionRows !== copiedRows || !root.contains(feedback)) return;
+      inspectionFeedback = outcome;
+      feedback.textContent = t(outcome);
+    });
   });
   section.append(heading, help, notice, label, textarea, run, copy, feedback, tableRegion);
   root.append(section);

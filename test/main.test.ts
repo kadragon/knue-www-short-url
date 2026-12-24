@@ -516,9 +516,11 @@ describe('main.ts Logic', () => {
       link.click();
 
       expect(mockClipboard.writeText).toHaveBeenCalledWith(expectedUrl);
+      await flushPromises();
+      expect(window.alert).toHaveBeenCalledExactlyOnceWith('클립보드에 복사되었습니다.');
     });
 
-    it('should handle clipboard write failure', () => {
+    it('should alert and log a clipboard write failure', async () => {
       window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
       mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
 
@@ -535,9 +537,19 @@ describe('main.ts Logic', () => {
       const resultDiv = document.getElementById('result');
       const link = resultDiv?.querySelector('a') as HTMLElement;
 
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
       link.click();
+      await flushPromises();
 
       expect(mockClipboard.writeText).toHaveBeenCalled();
+      expect(window.alert).toHaveBeenCalledExactlyOnceWith('클립보드 복사에 실패했습니다.');
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[Clipboard]',
+        expect.stringContaining('Clipboard failed')
+      );
+
+      consoleSpy.mockRestore();
     });
 
     it('should show alert when clipboard is not available', () => {

@@ -13,7 +13,8 @@ Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `di
 | `app.ts` | Entry point. Global error handlers, encode/decode routing, DOM wiring | everything below |
 | `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` | `knueSites`, `constants`, `validators` |
 | `validators.ts` | Pure input parsing and validation (encode query / code / inspection URL) | `constants` |
-| `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation) | `constants`, `qrcode` |
+| `inspectionBatch.ts` | Batch inspection text in, rows and problem-row text out | `urlEncoder`, `i18n` |
+| `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation, inspection form) | `inspectionBatch`, `constants`, `errorLogger`, `i18n`, `qrcode` |
 | `knueSites.ts` | KNUE board site-name ↔ numeric-ID mapping table | — |
 | `constants.ts` | Error messages, `VALIDATION.KNUE_DOMAIN`, other constants | — |
 
@@ -38,7 +39,7 @@ Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it tes
 `?inspect=1` is handled before encode/decode routing. `validators.ts` validates
 complete short URLs and compares expected originals; `urlEncoder.ts` exposes the
 pure `inspectShortUrl` API using the shared decoding core. `inspectionBatch.ts`
-parses tab-separated rows, preserves source line numbers, and uses one inspection
-time for the entire batch. `uiHandlers.ts` owns
+parses tab-separated rows, preserves source line numbers, uses one inspection
+time for the entire batch, and formats the problem rows as copyable text. `uiHandlers.ts` owns
 the inspection form, ephemeral draft/results, safe text rendering, and clipboard
 feedback. No inspection path calls analytics or initiates navigation.

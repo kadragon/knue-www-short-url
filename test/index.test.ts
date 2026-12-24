@@ -108,7 +108,7 @@ describe('URL Encoding/Decoding', () => {
   });
 
   it('should pin a code for every supported site', () => {
-    expect(siteCodes.map(([site]) => site)).toEqual(Object.keys(siteMap));
+    expect(siteCodes.map(([site]) => site)).toEqual([...siteMap.keys()]);
   });
 
   it('should return an error for invalid decoding code', () => {
