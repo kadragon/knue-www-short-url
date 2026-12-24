@@ -13,7 +13,7 @@ Runtime: Bun. Build: Vite. Test: Vitest. No server — the build output is stati
 | Lint | `bun run lint` (`eslint src test`) |
 | Format | `bun run format` (Prettier write) · `bun run format:check` to verify (non-mutating gate) |
 | Build | `bun run build` → `dist/` |
-| Dependency audit | `bun pm audit --audit-level=moderate` |
+| Dependency audit | `bun audit --audit-level=moderate` |
 
 ## Gates
 
