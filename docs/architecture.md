@@ -4,25 +4,29 @@ Feature specs live in `docs/features/`; this document covers code structure and 
 
 ## Overview
 
-Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `dist/`. Deployment = static files. No runtime network calls (QR is generated client-side).
+Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `dist/`. Deployment = static files. QR is generated client-side. The code in `src/` makes one runtime request: before a decode-mode redirect, `trackRedirect` in `analytics.ts` sends the short code to Umami Cloud (`ANALYTICS.ENDPOINT` in `constants.ts`). It is best-effort and never blocks the redirect. `index.html` also loads a stylesheet from jsDelivr.
 
 ## Module boundaries (`src/`)
 
 | File | Responsibility | Depends on |
 |------|----------------|------------|
-| `app.ts` | Entry point. Global error handlers, encode/decode routing, DOM wiring | everything below |
-| `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` | `knueSites`, `constants`, `validators` |
-| `validators.ts` | Pure input parsing and validation (encode query / code / inspection URL) | `constants` |
+| `app.ts` | Entry point. Global error handlers, encode/decode routing, DOM wiring | `urlEncoder`, `validators`, `uiHandlers`, `analytics`, `errorLogger`, `i18n`, `constants` |
+| `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` / `inspectShortUrl` | `knueSites`, `validators`, `i18n`, `constants`, `sqids` |
+| `validators.ts` | Pure input parsing and validation (encode query / code / inspection URL) | `constants`, `i18n` |
 | `inspectionBatch.ts` | Batch inspection text in, rows and problem-row text out | `urlEncoder`, `i18n` |
 | `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation, inspection form) | `inspectionBatch`, `constants`, `errorLogger`, `i18n`, `qrcode` |
+| `analytics.ts` | Best-effort redirect event to Umami Cloud | `constants`, `errorLogger` |
+| `i18n.ts` | Current locale (detect, store, switch) and message lookup `t()` | `constants` |
+| `errorLogger.ts` | Structured `console.error` logging: `logError` | — |
 | `knueSites.ts` | KNUE board site-name ↔ numeric-ID mapping table | — |
-| `constants.ts` | Error messages, `VALIDATION.KNUE_DOMAIN`, other constants | — |
+| `constants.ts` | `ERROR_MESSAGES` (`ko`/`en` pairs), `ANALYTICS`, `VALIDATION.KNUE_DOMAIN`, other constants | — |
 
 ## Dependency direction
 
-`app.ts` → (`urlEncoder`, `validators`, `uiHandlers`) → (`constants`, `knueSites`).
-No reverse imports. `constants` / `knueSites` are leaves (import no other `src` module).
-Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it testable. DOM access is isolated to `app.ts` / `uiHandlers.ts`.
+`app.ts` → `uiHandlers` → `inspectionBatch` → `urlEncoder` → `validators` → `i18n` → `constants`.
+A module may import any module to its right, never one to its left. `analytics` is imported only by `app.ts`; `knueSites` only by `urlEncoder`.
+`constants` / `knueSites` / `errorLogger` are leaves (import no other `src` module).
+Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it testable. Its error messages come from `t()`, so they follow the current locale. DOM access is isolated to `app.ts` / `uiHandlers.ts`, except that `i18n.ts` sets `<html lang>` and stores the locale in `localStorage`.
 
 ## Data flow
 

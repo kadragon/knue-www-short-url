@@ -342,7 +342,10 @@ describe('main.ts Logic', () => {
       const qrCanvas = document.getElementById('qrCanvas');
       const expectedUrl = 'https://knue.url.kr/?shortCode';
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith({ site: 'www', key: 1, bbsNo: 2, nttNo: 3 });
+      expect(mockedEncodeURL).toHaveBeenCalledWith(
+        { site: 'www', key: 1, bbsNo: 2, nttNo: 3 },
+        expect.any(Number)
+      );
       expect(link).not.toBeNull();
       expect(link?.href).toBe(expectedUrl);
       expect(link?.textContent).toBe('knue.url.kr/?shortCode'); // Protocol removed for display
@@ -393,13 +396,10 @@ describe('main.ts Logic', () => {
       runOnload();
       await flushPromises();
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith({
-        site: 'www',
-        key: 1,
-        bbsNo: 2,
-        nttNo: 3,
-        expDays: 30,
-      });
+      expect(mockedEncodeURL).toHaveBeenCalledWith(
+        { site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 30 },
+        expect.any(Number)
+      );
 
       const resultDiv = document.getElementById('result');
       expect(resultDiv?.textContent).toContain('유효기간:');
@@ -486,13 +486,10 @@ describe('main.ts Logic', () => {
 
       runOnload();
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith({
-        site: 'www',
-        key: 1,
-        bbsNo: 2,
-        nttNo: 3,
-        expDays: 30,
-      });
+      expect(mockedEncodeURL).toHaveBeenCalledWith(
+        { site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 30 },
+        expect.any(Number)
+      );
     });
 
     it('should copy to clipboard on successful clipboard write', async () => {
@@ -670,6 +667,38 @@ describe('main.ts Logic', () => {
 
       toggle.click();
       expect(resultDiv?.querySelectorAll('a')).toHaveLength(1);
+    });
+
+    it('should keep the same link, QR code and expiry date when toggling locale after KST midnight', async () => {
+      const actual = await vi.importActual<typeof import('../src/urlEncoder')>('../src/urlEncoder');
+      mockedEncodeURL.mockImplementation(actual.encodeURL);
+      mockedQRCodeToCanvas.mockReset(); // drop the failing QR mock left by an earlier test
+      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=1';
+      const resultDiv = document.getElementById('result');
+      const toggle = document.getElementById('locale-toggle') as HTMLButtonElement;
+      const expiryLabel = () => resultDiv?.lastElementChild?.textContent;
+
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date('2026-06-14T23:59:00+09:00'));
+        runOnload();
+        await flushPromises();
+        const href = resultDiv?.querySelector('a')?.href;
+        expect(expiryLabel()).toContain('유효기간:');
+        expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
+
+        vi.setSystemTime(new Date('2026-06-15T00:01:00+09:00'));
+        toggle.click();
+        await flushPromises();
+
+        expect(resultDiv?.querySelector('a')?.href).toBe(href);
+        expect(mockedQRCodeToCanvas.mock.calls.map(([, url]) => url)).toEqual([href, href]);
+        expect(expiryLabel()).toContain('Expires on:');
+        expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([6, 15, 2026]);
+      } finally {
+        vi.useRealTimers();
+        mockedEncodeURL.mockReset();
+      }
     });
   });
 });

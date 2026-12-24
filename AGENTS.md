@@ -51,7 +51,7 @@ Applies every message — keep the context window lean.
 ## Language Policy
 
 - Code / comments / commits / PRs / `docs/` / this `AGENTS.md`: English.
-- User-facing strings (alert · DOM · errors): Korean, via `ERROR_MESSAGES`.
+- User-facing strings (alert · DOM · errors): `ko`/`en` pairs in `ERROR_MESSAGES`, read through `t()`.
 - User-facing conversation: Korean.
 
 ## Work Queue
