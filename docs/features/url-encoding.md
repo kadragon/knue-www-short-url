@@ -143,7 +143,7 @@ function encodeURL(
 - blocklist: ["admin", "www", "api"] (피해야 할 단어)
 
 **siteMap**:
-- 36개 KNUE 서브도메인 → 숫자 ID 매핑
+- KNUE 서브도메인 → 숫자 ID 매핑
 - Reverse map도 유지 (복호화 시 사용)
 
 ---
