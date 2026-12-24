@@ -29,8 +29,11 @@ window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => 
  *
  * Parses URL parameters and routes to the appropriate mode.
  * All inputs are validated through functions in validators.ts.
+ *
+ * @param loadedAt - Page-load time (epoch ms). Encoding uses it instead of the
+ *   current time so a locale toggle after KST midnight redraws the same link.
  */
-function render(): void {
+function render(loadedAt: number): void {
   // Update the document title and locale-toggle label for the active locale.
   document.title = t('APP_TITLE');
   const localeToggle = document.getElementById('locale-toggle') as HTMLButtonElement | null;
@@ -109,7 +112,7 @@ function render(): void {
     }
 
     // Encode parameters with Sqids to create a short code through urlEncoder.ts.
-    const result = encodeURL(query.request);
+    const result = encodeURL(query.request, loadedAt);
 
     // On successful encoding: build the short URL and render its QR code.
     if (result.code) {
@@ -172,8 +175,10 @@ function render(): void {
  * Called once from `window.onload`; a click switches the locale and reruns
  * `render()` to update visible strings. It stays outside render() so repeated
  * renders do not register duplicate handlers.
+ *
+ * @param loadedAt - Page-load time (epoch ms) passed on to `render()`.
  */
-function wireLocaleToggle(): void {
+function wireLocaleToggle(loadedAt: number): void {
   const localeToggle = document.getElementById('locale-toggle') as HTMLButtonElement | null;
   if (!localeToggle) {
     return;
@@ -182,12 +187,13 @@ function wireLocaleToggle(): void {
   localeToggle.textContent = t('LOCALE_TOGGLE');
   localeToggle.addEventListener('click', () => {
     setLocale(getLocale() === 'ko' ? 'en' : 'ko');
-    render();
+    render(loadedAt);
   });
 }
 
 window.onload = function () {
+  const loadedAt = Date.now();
   initLocale();
-  render();
-  wireLocaleToggle();
+  render(loadedAt);
+  wireLocaleToggle(loadedAt);
 };
