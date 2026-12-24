@@ -32,7 +32,7 @@ Does the feature work end-to-end? Encode → decode round-trips; validation reje
 
 ### 2. Domain safety (25%)
 
-No path allows a decoded/redirect URL outside `https://www.knue.ac.kr/`. Open-redirect guard at `app.ts:61` intact.
+No path allows a decoded/redirect URL outside `https://www.knue.ac.kr/`. Open-redirect guard in `render()` in `app.ts` intact.
 
 **How to test:** confirm the whitelist check is present and covered by a test; try a crafted code that decodes outside the domain — it must not redirect.
 

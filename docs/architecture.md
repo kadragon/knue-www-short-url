@@ -12,7 +12,7 @@ Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `di
 |------|----------------|------------|
 | `app.ts` | Entry point. Global error handlers, encode/decode routing, DOM wiring | everything below |
 | `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` | `knueSites`, `constants`, `validators` |
-| `validators.ts` | Pure input-validation functions (number / code / parameter range) | `constants` |
+| `validators.ts` | Pure input parsing and validation (encode query / code / inspection URL) | `constants` |
 | `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation) | `constants`, `qrcode` |
 | `knueSites.ts` | KNUE board site-name ↔ numeric-ID mapping table | — |
 | `constants.ts` | Error messages, `VALIDATION.KNUE_DOMAIN`, other constants | — |
@@ -25,12 +25,12 @@ Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it tes
 
 ## Data flow
 
-- **Encode**: user input (site + post identifiers) → `validateEncodeParams` → `encodeURL` (Sqids) → short code → QR.
-- **Decode**: short code → `validateDecodeCode` → `decodeURL` → reconstructed `https://www.knue.ac.kr/...` → `app.ts:61` re-checks the `KNUE_DOMAIN` prefix before redirecting.
+- **Encode**: raw query string → `parseEncodeQuery` (parsing and validation order) → `encodeURL` (Sqids) → short code → QR.
+- **Decode**: short code → `validateDecodeCode` → `decodeURL` → reconstructed `https://www.knue.ac.kr/...` → `render()` in `app.ts` re-checks the `KNUE_DOMAIN` prefix before redirecting.
 
 ## Non-obvious constraints
 
-- A decoded URL must start with `VALIDATION.KNUE_DOMAIN` (`https://www.knue.ac.kr/`) before it is redirected — open-redirect guard at `app.ts:61`. See Golden Principles.
+- A decoded URL must start with `VALIDATION.KNUE_DOMAIN` (`https://www.knue.ac.kr/`) before it is redirected — open-redirect guard in `render()` in `app.ts`. See Golden Principles.
 - The `knueSites.ts` mapping is a bidirectional stability contract: reassigning an existing numeric ID breaks already-published short URLs. Add only, never reuse.
 
 ## Inspection route

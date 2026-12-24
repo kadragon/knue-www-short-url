@@ -1,11 +1,6 @@
 import { encodeURL, decodeURL, kstEpochDayToDate } from './urlEncoder';
 import { VALIDATION } from './constants';
-import {
-  validateDecodeCode,
-  validateEncodeParams,
-  validateParameterRange,
-  parseExpiryDaysParam,
-} from './validators';
+import { validateDecodeCode, parseEncodeQuery } from './validators';
 import { createCopyClickHandler, handleGenerateQRCode, renderInspection } from './uiHandlers';
 import { logError } from './errorLogger';
 import { t, initLocale, setLocale, getLocale } from './i18n';
@@ -106,50 +101,15 @@ function render(): void {
    * Action: encode URL parameters into a short code and generate a QR code.
    */
   if (search && search.includes('=')) {
-    // Parse the URL query string (for example, "?site=www&key=123" -> {site: "www", key: "123"}).
-    const searchParams = new URLSearchParams(search);
-    const params = Object.fromEntries(searchParams.entries());
-
-    // Extract parameters and convert their types (strings -> numbers).
-    // parseInt(value, 10) parses base 10 and returns NaN for non-numeric input.
-    const site = params.site?.trim();
-    const key = parseInt(params.key, 10);
-    const bbsNo = parseInt(params.bbsNo, 10);
-    const nttNo = parseInt(params.nttNo, 10);
-
-    // Validate required parameters through validators.ts.
-    // Check that site exists and key/bbsNo/nttNo are valid numbers.
-    const encodeParamsValidation = validateEncodeParams({ site, key, bbsNo, nttNo });
-    if (!encodeParamsValidation.valid) {
-      resultDiv.innerText = encodeParamsValidation.error ?? '';
+    // Parse and validate the query string through validators.ts.
+    const query = parseEncodeQuery(search);
+    if (!query.valid) {
+      resultDiv.innerText = query.error;
       return;
     }
-
-    // Validate the range: every number must be between 0 and 999,999,999.
-    // Excessively large numbers can cause Sqids encoding errors and security issues.
-    const rangeValidation = validateParameterRange({ key, bbsNo, nttNo });
-    if (!rangeValidation.valid) {
-      resultDiv.innerText = rangeValidation.error ?? '';
-      return;
-    }
-
-    // Expiry validation: an absent parameter is valid (no expiry); a present one
-    // must be a digits-only string in the 1..3650 range ('30abc', '3.5' are rejected).
-    const expiryValidation = parseExpiryDaysParam(params.expDays);
-    if (!expiryValidation.valid) {
-      resultDiv.innerText = expiryValidation.error ?? '';
-      return;
-    }
-    const expDays = expiryValidation.days;
 
     // Encode parameters with Sqids to create a short code through urlEncoder.ts.
-    const result = encodeURL({
-      site,
-      key,
-      bbsNo,
-      nttNo,
-      expDays,
-    });
+    const result = encodeURL(query.request);
 
     // On successful encoding: build the short URL and render its QR code.
     if (result.code) {

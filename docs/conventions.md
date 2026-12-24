@@ -21,11 +21,11 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 ## Validation
 
 - Validate external/user input at the boundary via `validators.ts` functions, then trust it. Do not re-validate deep in business logic.
-- Reuse `areAllValidNumbers` / `validateParameterRange` for number checks — no duplicated `typeof` / `NaN` / `Infinity` checks.
+- Read encode-mode parameters only through `parseEncodeQuery`; reuse `isValidNumber` for number checks — no duplicated `typeof` / `NaN` / `Infinity` checks.
 
 ## Tests
 
-- Tests are `test/**/*.test.ts` (Vitest, jsdom). The `.js` mirror files are legacy — write new tests in `.ts` only.
+- Tests are `test/**/*.test.ts` (Vitest, jsdom). `.js` test files are not collected.
 - Coverage thresholds are enforced in `vite.config.ts` (lines/functions/statements ≥80, branches ≥70). Ship new logic with tests.
 
 ## Commits

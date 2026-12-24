@@ -47,18 +47,17 @@
 ```
 . (프로젝트 루트)
 ├── src/
-│   ├── js/                    # JavaScript 파일들
-│   │   ├── urlEncoder.js      # 핵심 인코딩/디코딩 로직 (Sqids 기반)
-│   │   ├── app.js             # 클라이언트 애플리케이션 진입점
-│   │   └── knueSites.js       # KNUE 사이트 매핑 (36개 서브도메인)
+│   ├── app.ts                 # 클라이언트 애플리케이션 진입점
+│   ├── urlEncoder.ts          # 핵심 인코딩/디코딩 로직 (Sqids 기반)
+│   ├── knueSites.ts           # KNUE 사이트 매핑 (32개 서브도메인)
 │   └── styles/                # CSS 파일들
 │       └── main.css           # 메인 스타일시트
 ├── test/
-│   ├── index.test.js          # 핵심 인코딩/디코딩 로직 테스트
-│   └── main.test.js           # 클라이언트 애플리케이션 로직 테스트
+│   ├── index.test.ts          # 핵심 인코딩/디코딩 로직 테스트
+│   └── main.test.ts           # 클라이언트 애플리케이션 로직 테스트
 ├── index.html                 # 메인 HTML (보안 헤더 포함)
 ├── package.json               # 프로젝트 의존성 및 스크립트
-├── vite.config.js             # Vite 빌드 및 Vitest 테스트 설정
+├── vite.config.ts             # Vite 빌드 및 Vitest 테스트 설정
 ├── CLAUDE.md                  # Claude Code 작업 가이드
 └── README.md                  # 프로젝트 설명 (현재 파일)
 ```
