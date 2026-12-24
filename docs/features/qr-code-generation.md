@@ -56,7 +56,7 @@
 
 ## API
 
-**Library**: qrcode.js (`npm install qrcode`), 지연 로딩
+**Library**: qrcode.js (`bun add qrcode`), 지연 로딩
 
 ```javascript
 const { default: QRCode } = await import('qrcode'); // lazy, separate chunk
