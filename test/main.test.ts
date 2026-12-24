@@ -72,6 +72,11 @@ describe('Validators Module', () => {
       ['a non-numeric bbsNo', { bbsNo: 'abc' }],
       ['a non-numeric nttNo', { nttNo: '' }],
       ['a key that overflows to Infinity', { key: '9'.repeat(400) }],
+      ['a key with trailing letters', { key: '12abc' }],
+      ['a fractional key', { key: '3.5' }],
+      ['a bbsNo in exponent notation', { bbsNo: '1e5' }],
+      ['an nttNo with an inner space', { nttNo: '1 2' }],
+      ['a negative zero key', { key: '-0' }],
     ])('should reject %s', (_case, overrides) => {
       expect(parse(overrides)).toEqual({ valid: false, error: MISSING });
     });
@@ -79,6 +84,7 @@ describe('Validators Module', () => {
     it.each([
       ['key', '9999999999'],
       ['bbsNo', '-1'],
+      ['bbsNo', '-05'],
       ['nttNo', '1000000000'],
     ])('should reject %s=%s as out of range', (name, value) => {
       expect(parse({ [name]: value })).toEqual({ valid: false, error: RANGE });
@@ -86,6 +92,17 @@ describe('Validators Module', () => {
 
     it.each([0, 999999999])('should accept the numeric boundary %i', (n) => {
       expect(parse({ key: `${n}`, bbsNo: `${n}`, nttNo: `${n}` })).toMatchObject({
+        valid: true,
+        request: { key: n, bbsNo: n, nttNo: n },
+      });
+    });
+
+    it.each([
+      ['007', 7],
+      [' 12345 ', 12345],
+      ['\t42\n', 42],
+    ])('should accept the digits-only value %j', (value, n) => {
+      expect(parse({ key: value, bbsNo: value, nttNo: value })).toMatchObject({
         valid: true,
         request: { key: n, bbsNo: n, nttNo: n },
       });
@@ -397,10 +414,12 @@ describe('main.ts Logic', () => {
       runOnload();
       await flushPromises();
 
-      const resultDiv = document.getElementById('result');
-      // ko-KR rendering (Asia/Seoul) of 2026-06-15, independent of the
-      // machine's local clock/timezone at test-run time.
-      expect(resultDiv?.textContent).toContain('2026. 6. 15.');
+      // The label names 2026-06-15 in Asia/Seoul, independent of the machine's
+      // local clock/timezone. Compare the date parts only: the ko separators
+      // come from ICU data and differ between Node versions.
+      const label = document.getElementById('result')?.lastElementChild?.textContent;
+      expect(label).toContain('유효기간:');
+      expect(label?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
     });
 
     it('should display an error when expDays is out of the valid range', () => {
@@ -443,6 +462,22 @@ describe('main.ts Logic', () => {
       expect(document.getElementById('result')?.innerText).toContain(message);
       expect(mockedEncodeURL).not.toHaveBeenCalled();
     });
+
+    it.each(['key=12abc&bbsNo=2&nttNo=3', 'key=1&bbsNo=3.5&nttNo=3', 'key=1&bbsNo=2&nttNo=3x'])(
+      'should show an error and issue no link for the malformed query %s',
+      (query) => {
+        window.location.search = `?site=www&${query}`;
+        mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+
+        runOnload();
+
+        const resultDiv = document.getElementById('result');
+        expect(resultDiv?.innerText).toBe('오류: 필수 파라미터가 누락되었거나 잘못되었습니다.');
+        expect(resultDiv?.querySelector('a')).toBeNull();
+        expect(mockedEncodeURL).not.toHaveBeenCalled();
+        expect(QRCode.toCanvas).not.toHaveBeenCalled();
+      }
+    );
 
     it('should encode the trimmed, last value of each repeated parameter', () => {
       window.location.search =

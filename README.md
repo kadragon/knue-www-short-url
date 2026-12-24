@@ -66,14 +66,14 @@
 
 ## 개발 환경 설정 및 실행
 
-이 프로젝트는 `npm`을 통한 의존성 관리와 `Vite`를 통한 개발 및 빌드를 사용합니다.
+이 프로젝트는 [Bun](https://bun.sh)을 통한 의존성 관리와 `Vite`를 통한 개발 및 빌드를 사용합니다.
 
 ### 의존성 설치
 
 프로젝트 루트에서 다음 명령어를 실행하여 필요한 의존성을 설치합니다.
 
 ```bash
-npm install
+bun install --frozen-lockfile
 ```
 
 ### 개발 서버 실행
@@ -81,7 +81,7 @@ npm install
 개발 중에는 다음 명령어를 사용하여 로컬 개발 서버를 실행할 수 있습니다. 코드를 변경하면 자동으로 새로고침됩니다.
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 ### 프로젝트 빌드
@@ -89,7 +89,7 @@ npm run dev
 배포를 위해 프로젝트를 빌드하려면 다음 명령어를 실행합니다. 최적화된 정적 파일들이 `dist` 디렉토리에 생성됩니다.
 
 ```bash
-npm run build
+bun run build
 ```
 
 ### 테스트 실행
@@ -97,7 +97,7 @@ npm run build
 인코딩/디코딩 로직 및 클라이언트 사이드 동작을 테스트하려면 다음 명령어를 실행합니다.
 
 ```bash
-npm test
+bun run test --run
 ```
 
 ---
@@ -168,7 +168,7 @@ https://www.knue.ac.kr/s/?AbC123
 
 이 애플리케이션은 완전한 클라이언트 사이드 애플리케이션으로, 다음 플랫폼에 쉽게 배포할 수 있습니다:
 
-- **Vercel**: `npm run build` 후 `dist` 폴더 배포
+- **Vercel**: `bun run build` 후 `dist` 폴더 배포
 - **Netlify**: Git 연동으로 자동 빌드/배포
 - **GitHub Pages**: Actions를 통한 자동 배포
 - **기타 정적 호스팅**: CloudFlare Pages, AWS S3 등

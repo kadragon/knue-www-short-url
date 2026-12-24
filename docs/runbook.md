@@ -22,7 +22,7 @@ Runtime: Bun. Build: Vite. Test: Vitest. No server — the build output is stati
 
 ## Failure modes
 
-- **Lockfile drift** — Bun and npm lockfiles both exist. `docs/ci/dependency-alignment.md` (`SPEC-CI-DEPS-001`) covers keeping Vitest/coverage versions aligned so `--frozen-lockfile` installs succeed.
+- **Lockfile drift** — `bun.lock` is the only lockfile; do not commit a `package-lock.json`. After a `package.json` change, run `bun install` and commit `bun.lock` with it, or `--frozen-lockfile` installs fail. `docs/ci/dependency-alignment.md` (`SPEC-CI-DEPS-001`) covers keeping Vitest/coverage versions aligned.
 - **Coverage gate fails** — add tests for the new branch/function; do not lower the thresholds in `vite.config.ts` to pass.
 ## Deploy
 

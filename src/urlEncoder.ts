@@ -120,10 +120,11 @@ export function encodeURL(
   { site, key, bbsNo, nttNo, expDays }: EncodeParams,
   now: number = Date.now()
 ): EncodeResult {
-  const siteNum = siteMap[site];
-  if (!siteNum) {
+  // Own keys only: names such as 'constructor' resolve to inherited values.
+  if (!Object.prototype.hasOwnProperty.call(siteMap, site)) {
     return { error: t('UNSUPPORTED_SITE', site) };
   }
+  const siteNum = siteMap[site];
   if (!isValidNumber(key) || !isValidNumber(bbsNo) || !isValidNumber(nttNo)) {
     return { error: t('INVALID_NUMERIC_PARAMS') };
   }
