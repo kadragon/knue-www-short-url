@@ -44,7 +44,7 @@ New logic is covered; thresholds hold (lines/functions/statements ≥80, branche
 
 ### 4. Consistency (15%)
 
-Follows `docs/conventions.md`: constants centralized, purity boundary respected, user-facing strings Korean via `ERROR_MESSAGES`.
+Follows `docs/conventions.md`: constants centralized, purity boundary respected, user-facing strings as `ko`/`en` pairs in `ERROR_MESSAGES`.
 
 **How to test:** `bun run lint` clean; read the diff against conventions.
 

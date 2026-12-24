@@ -5,8 +5,8 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 ## Language
 
 - Code / identifiers / commits / PRs / this `docs/`: English.
-- User-facing strings (alerts, DOM text, error messages): Korean.
-- Do not hardcode user-facing strings — route them through constants such as `ERROR_MESSAGES` in `constants.ts` (i18n readiness, consistency).
+- User-facing strings (alerts, DOM text, error messages): a `{ ko, en }` pair in `ERROR_MESSAGES` (`constants.ts`), read through `t()` from `i18n.ts`. Korean is the fallback locale. Static metadata in `index.html` is Korean only.
+- Do not hardcode user-facing strings, and do not add one language without the other.
 
 ## Constants
 
@@ -16,7 +16,7 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 ## Purity boundary
 
 - `urlEncoder.ts`, `validators.ts`: pure functions only. No `document` / `window` / `alert` / network — keeps them testable.
-- DOM side effects belong only in `app.ts` and `uiHandlers.ts`.
+- DOM side effects belong only in `app.ts` and `uiHandlers.ts`. The one exception is `i18n.ts`, which sets `<html lang>`.
 
 ## Validation
 
