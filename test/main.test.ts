@@ -397,10 +397,12 @@ describe('main.ts Logic', () => {
       runOnload();
       await flushPromises();
 
-      const resultDiv = document.getElementById('result');
-      // ko-KR rendering (Asia/Seoul) of 2026-06-15, independent of the
-      // machine's local clock/timezone at test-run time.
-      expect(resultDiv?.textContent).toContain('2026. 6. 15.');
+      // The label names 2026-06-15 in Asia/Seoul, independent of the machine's
+      // local clock/timezone. Compare the date parts only: the ko separators
+      // come from ICU data and differ between Node versions.
+      const label = document.getElementById('result')?.lastElementChild?.textContent;
+      expect(label).toContain('유효기간:');
+      expect(label?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
     });
 
     it('should display an error when expDays is out of the valid range', () => {
