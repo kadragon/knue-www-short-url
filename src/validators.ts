@@ -69,12 +69,24 @@ export interface EncodeRequest {
 type EncodeQueryResult = { valid: true; request: EncodeRequest } | { valid: false; error: string };
 
 /**
+ * Parses a whole-number parameter, or returns NaN when it is missing or malformed.
+ *
+ * Unlike parseInt, it never truncates: '12abc' or '3.5' would otherwise become a
+ * link to a different post. Negative integers parse so that the range check can
+ * report them.
+ */
+function parseIntegerParam(raw: string | undefined): number {
+  const value = raw?.trim() ?? '';
+  return /^(\d+|-0*[1-9]\d*)$/.test(value) ? Number(value) : NaN;
+}
+
+/**
  * Parses and validates an encode-mode query string.
  *
  * Checks run in a fixed order and the first failure is reported: required
- * parameters, then the 0..999,999,999 numeric range, then the optional expiry.
- * When a parameter is repeated, its last value is used. Site support is not
- * checked here; `encodeURL` owns the site mapping.
+ * parameters (missing or malformed), then the 0..999,999,999 numeric range,
+ * then the optional expiry. When a parameter is repeated, its last value is
+ * used. Site support is not checked here; `encodeURL` owns the site mapping.
  *
  * @param search - Query string, with or without the leading `?`.
  * @returns The parsed request, or a localized error message.
@@ -91,9 +103,9 @@ export function parseEncodeQuery(search: string): EncodeQueryResult {
   const params: Partial<Record<string, string>> = Object.fromEntries(new URLSearchParams(search));
 
   const site = params.site?.trim();
-  const key = parseInt(params.key ?? '', 10);
-  const bbsNo = parseInt(params.bbsNo ?? '', 10);
-  const nttNo = parseInt(params.nttNo ?? '', 10);
+  const key = parseIntegerParam(params.key);
+  const bbsNo = parseIntegerParam(params.bbsNo);
+  const nttNo = parseIntegerParam(params.nttNo);
   const numbers = [key, bbsNo, nttNo];
 
   if (!site || !numbers.every(isValidNumber)) {
@@ -104,7 +116,7 @@ export function parseEncodeQuery(search: string): EncodeQueryResult {
     return { valid: false, error: t('INVALID_PARAMETER_RANGE') };
   }
 
-  // Unlike parseInt, a present but malformed expiry ('30abc', '3.5', 'foo') is
+  // A present but malformed expiry ('30abc', '3.5', 'foo') is
   // rejected. Treating it as absent would quietly issue a permanent link to
   // someone who asked for a temporary one.
   const rawExpDays = params.expDays?.trim();
