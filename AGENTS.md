@@ -45,7 +45,7 @@ Applies every message — keep the context window lean.
 | | |
 |---|---|
 | ✅ | Use messages/domain via `constants.ts`; keep pure logic in `urlEncoder`/`validators` |
-| ⚠️ | `knueSites.ts` numeric IDs are add-only — reassigning breaks published short URLs; `.js` tests are legacy (new tests in `.ts`) |
+| ⚠️ | `knueSites.ts` numeric IDs are add-only — reassigning breaks published short URLs |
 | 🚫 | DOM/network side effects in `urlEncoder`/`validators`; committing to `main` directly |
 
 ## Language Policy

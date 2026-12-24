@@ -92,5 +92,5 @@ QRCode.toCanvas(canvasElement, url, options, callback)
 ## Tracing
 
 **Trace-To**:
-- `test/main.test.js` (lines 82-100)
-- `src/js/app.js:QRCode.toCanvas()` (lines 108-113)
+- `test/main.test.ts`
+- `src/uiHandlers.ts:handleGenerateQRCode()`

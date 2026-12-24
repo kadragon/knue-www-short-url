@@ -68,7 +68,7 @@
 
 ## API
 
-**Module**: `src/js/urlEncoder.js` — **Export**: `encodeURL` (named export)
+**Module**: `src/urlEncoder.ts` — **Export**: `encodeURL` (named export)
 
 ```typescript
 function encodeURL(
@@ -154,12 +154,12 @@ function encodeURL(
 - [x] JSDoc 주석
 - [x] 오류 메시지 한글화
 
-**Test Files**: `test/index.test.js` — encodeURL 테스트
+**Test Files**: `test/index.test.ts` — encodeURL 테스트
 
 ---
 
 ## Tracing
 
 **Trace-To**:
-- `test/index.test.js` (lines 4-48)
-- `src/js/urlEncoder.js:encodeURL()` (lines 37-46)
+- `test/index.test.ts`
+- `src/urlEncoder.ts:encodeURL()`

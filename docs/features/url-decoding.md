@@ -125,15 +125,15 @@ function decodeURL(code: string)
 - [x] 원본 파라미터 왕복 검증
 - [x] 보안: URL 도메인 검증 (app.js 포함)
 
-**Test Files**: `test/index.test.js` — decodeURL 테스트
+**Test Files**: `test/index.test.ts` — decodeURL 테스트
 
 ---
 
 ## Tracing
 
 **Trace-To**:
-- `test/index.test.js` (lines 12-42, 50-54)
-- `src/js/urlEncoder.js:decodeURL()` (lines 66-86)
+- `test/index.test.ts`
+- `src/urlEncoder.ts:decodeURL()`
 
 ## Local bulk inspection
 

@@ -25,7 +25,7 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 
 ## Tests
 
-- Tests are `test/**/*.test.ts` (Vitest, jsdom). The `.js` mirror files are legacy — write new tests in `.ts` only.
+- Tests are `test/**/*.test.ts` (Vitest, jsdom). `.js` test files are not collected.
 - Coverage thresholds are enforced in `vite.config.ts` (lines/functions/statements ≥80, branches ≥70). Ship new logic with tests.
 
 ## Commits
