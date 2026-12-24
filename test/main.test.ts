@@ -1,12 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
-import {
-  validateDecodeCode,
-  validateEncodeParams,
-  validateParameterRange,
-  validateExpiryDays,
-  parseExpiryDaysParam,
-  isValidNumber,
-} from '../src/validators';
+import { validateDecodeCode, parseEncodeQuery, isValidNumber } from '../src/validators';
 import { setLocale } from '../src/i18n';
 
 // Validator Unit Tests
@@ -45,180 +38,84 @@ describe('Validators Module', () => {
     });
   });
 
-  describe('validateEncodeParams', () => {
-    it('should reject missing site', () => {
-      const result = validateEncodeParams({ site: '', key: 1, bbsNo: 2, nttNo: 3 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('필수 파라미터');
+  describe('parseEncodeQuery', () => {
+    const base = { site: 'www', key: '1', bbsNo: '2', nttNo: '3' };
+    const parse = (overrides: Record<string, string> = {}) =>
+      parseEncodeQuery(`?${new URLSearchParams({ ...base, ...overrides })}`);
+
+    const MISSING = '오류: 필수 파라미터가 누락되었거나 잘못되었습니다.';
+    const RANGE = '오류: 파라미터 값이 유효 범위를 벗어났습니다.';
+    const EXPIRY = '오류: 유효기간은 1일에서 3650일 사이여야 합니다.';
+
+    it('should parse a valid query without an expiry', () => {
+      expect(parse()).toEqual({
+        valid: true,
+        request: { site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: undefined },
+      });
     });
 
-    it('should reject NaN key', () => {
-      const result = validateEncodeParams({ site: 'www', key: NaN, bbsNo: 2, nttNo: 3 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('필수 파라미터');
+    it('should trim values and use the last one of a repeated parameter', () => {
+      expect(
+        parseEncodeQuery('?site=grad&site=%20www%20&key=9&key=%201%20&bbsNo=2&nttNo=3')
+      ).toMatchObject({ valid: true, request: { site: 'www', key: 1 } });
     });
 
-    it('should reject NaN bbsNo', () => {
-      const result = validateEncodeParams({ site: 'www', key: 1, bbsNo: NaN, nttNo: 3 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('필수 파라미터');
+    it.each(['site', 'key', 'bbsNo', 'nttNo'])('should reject a missing %s', (name) => {
+      const params = new URLSearchParams(base);
+      params.delete(name);
+      expect(parseEncodeQuery(`?${params}`)).toEqual({ valid: false, error: MISSING });
     });
 
-    it('should reject NaN nttNo', () => {
-      const result = validateEncodeParams({ site: 'www', key: 1, bbsNo: 2, nttNo: NaN });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('필수 파라미터');
+    it.each([
+      ['a blank site', { site: '  ' }],
+      ['a non-numeric key', { key: 'abc' }],
+      ['a non-numeric bbsNo', { bbsNo: 'abc' }],
+      ['a non-numeric nttNo', { nttNo: '' }],
+      ['a key that overflows to Infinity', { key: '9'.repeat(400) }],
+    ])('should reject %s', (_case, overrides) => {
+      expect(parse(overrides)).toEqual({ valid: false, error: MISSING });
     });
 
-    it('should accept valid params', () => {
-      const result = validateEncodeParams({ site: 'www', key: 1, bbsNo: 2, nttNo: 3 });
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-  });
-
-  describe('validateParameterRange', () => {
-    it('should reject key out of range (too high)', () => {
-      const result = validateParameterRange({ key: 9999999999, bbsNo: 2, nttNo: 3 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('유효 범위');
+    it.each([
+      ['key', '9999999999'],
+      ['bbsNo', '-1'],
+      ['nttNo', '1000000000'],
+    ])('should reject %s=%s as out of range', (name, value) => {
+      expect(parse({ [name]: value })).toEqual({ valid: false, error: RANGE });
     });
 
-    it('should reject bbsNo out of range (negative)', () => {
-      const result = validateParameterRange({ key: 1, bbsNo: -1, nttNo: 3 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('유효 범위');
+    it.each([0, 999999999])('should accept the numeric boundary %i', (n) => {
+      expect(parse({ key: `${n}`, bbsNo: `${n}`, nttNo: `${n}` })).toMatchObject({
+        valid: true,
+        request: { key: n, bbsNo: n, nttNo: n },
+      });
     });
 
-    it('should reject nttNo out of range (too high)', () => {
-      const result = validateParameterRange({ key: 1, bbsNo: 2, nttNo: 1000000000 });
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('유효 범위');
+    it.each(['', '   '])('should treat a blank expDays (%j) as no expiry', (expDays) => {
+      expect(parse({ expDays })).toMatchObject({ valid: true, request: { expDays: undefined } });
     });
 
-    it('should accept valid parameters within range', () => {
-      const result = validateParameterRange({ key: 123, bbsNo: 456, nttNo: 789 });
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
+    it.each([
+      ['1', 1],
+      [' 30 ', 30],
+      ['3650', 3650],
+    ])('should accept expDays=%j', (expDays, days) => {
+      expect(parse({ expDays })).toMatchObject({ valid: true, request: { expDays: days } });
     });
 
-    it('should accept parameters at min boundary', () => {
-      const result = validateParameterRange({ key: 0, bbsNo: 0, nttNo: 0 });
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
+    it.each(['0', '-1', '3651', '99999', '3.5', '30abc', 'foo', 'Infinity', '9'.repeat(400)])(
+      'should reject expDays=%s instead of issuing a permanent link',
+      (expDays) => {
+        expect(parse({ expDays })).toEqual({ valid: false, error: EXPIRY });
+      }
+    );
 
-    it('should accept parameters at max boundary', () => {
-      const result = validateParameterRange({ key: 999999999, bbsNo: 999999999, nttNo: 999999999 });
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-  });
-
-  describe('validateExpiryDays', () => {
-    it('should accept absent expDays as "no expiry"', () => {
-      const result = validateExpiryDays(undefined);
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it('should accept NaN expDays as "no expiry" (parseInt of a missing query param)', () => {
-      const result = validateExpiryDays(NaN);
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it('should accept the minimum boundary (1)', () => {
-      const result = validateExpiryDays(1);
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it('should accept the maximum boundary (3650)', () => {
-      const result = validateExpiryDays(3650);
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it('should reject 0 (below minimum)', () => {
-      const result = validateExpiryDays(0);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject a negative value', () => {
-      const result = validateExpiryDays(-1);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject a value above the maximum (3651)', () => {
-      const result = validateExpiryDays(3651);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject a non-integer value', () => {
-      const result = validateExpiryDays(3.5);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject a numeric string instead of coercing it', () => {
-      const result = validateExpiryDays('30');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject Infinity', () => {
-      const result = validateExpiryDays(Infinity);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-  });
-
-  describe('parseExpiryDaysParam', () => {
-    it('should treat an absent parameter as "no expiry"', () => {
-      const result = parseExpiryDaysParam(undefined);
-      expect(result.valid).toBe(true);
-      expect(result.days).toBeUndefined();
-    });
-
-    it('should treat an empty string as "no expiry"', () => {
-      const result = parseExpiryDaysParam('');
-      expect(result.valid).toBe(true);
-      expect(result.days).toBeUndefined();
-    });
-
-    it('should parse a valid digit string', () => {
-      const result = parseExpiryDaysParam('30');
-      expect(result.valid).toBe(true);
-      expect(result.days).toBe(30);
-    });
-
-    it('should reject a non-numeric string instead of silently issuing a permanent link', () => {
-      const result = parseExpiryDaysParam('foo');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-      expect(result.days).toBeUndefined();
-    });
-
-    it('should reject a string with trailing garbage instead of truncating it', () => {
-      const result = parseExpiryDaysParam('30abc');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should reject a decimal string instead of truncating it', () => {
-      const result = parseExpiryDaysParam('3.5');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-    });
-
-    it('should still enforce the numeric range for a well-formed digit string', () => {
-      const result = parseExpiryDaysParam('99999');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
+    it('should report missing parameters before range, and range before expiry', () => {
+      expect(parse({ site: '', key: '-1', expDays: 'foo' })).toEqual({
+        valid: false,
+        error: MISSING,
+      });
+      expect(parse({ key: '-1', expDays: 'foo' })).toEqual({ valid: false, error: RANGE });
     });
   });
 
@@ -525,6 +422,42 @@ describe('main.ts Logic', () => {
       expect(resultDiv?.innerText).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
       expect(mockedEncodeURL).not.toHaveBeenCalled();
       expect(QRCode.toCanvas).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'a missing parameter before an out-of-range one',
+        '?site=www&key=9999999999&bbsNo=2',
+        '필수',
+      ],
+      [
+        'an out-of-range number before a bad expiry',
+        '?site=www&key=-1&bbsNo=2&nttNo=3&expDays=foo',
+        '유효 범위',
+      ],
+    ])('should report %s', (_case, search, message) => {
+      window.location.search = search;
+
+      runOnload();
+
+      expect(document.getElementById('result')?.innerText).toContain(message);
+      expect(mockedEncodeURL).not.toHaveBeenCalled();
+    });
+
+    it('should encode the trimmed, last value of each repeated parameter', () => {
+      window.location.search =
+        '?site=grad&site=%20www%20&key=9&key=%201%20&bbsNo=2&nttNo=3&expDays=5&expDays=%2030%20';
+      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+
+      runOnload();
+
+      expect(mockedEncodeURL).toHaveBeenCalledWith({
+        site: 'www',
+        key: 1,
+        bbsNo: 2,
+        nttNo: 3,
+        expDays: 30,
+      });
     });
 
     it('should copy to clipboard on successful clipboard write', async () => {

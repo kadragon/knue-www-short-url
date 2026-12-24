@@ -21,7 +21,7 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 ## Validation
 
 - Validate external/user input at the boundary via `validators.ts` functions, then trust it. Do not re-validate deep in business logic.
-- Reuse `areAllValidNumbers` / `validateParameterRange` for number checks — no duplicated `typeof` / `NaN` / `Infinity` checks.
+- Read encode-mode parameters only through `parseEncodeQuery`; reuse `isValidNumber` for number checks — no duplicated `typeof` / `NaN` / `Infinity` checks.
 
 ## Tests
 

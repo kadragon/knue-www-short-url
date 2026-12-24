@@ -7,7 +7,7 @@
 **Scope**:
 - In: site명, key, bbsNo, nttNo (4개 파라미터)
 - Out: 3자 이상의 단축 코드 또는 오류 메시지
-- 의존성: Sqids (reversible encoding), knueSites.js (사이트 매핑)
+- 의존성: Sqids (reversible encoding), knueSites.ts (사이트 매핑)
 
 ---
 
@@ -84,7 +84,7 @@ function encodeURL(
 ```
 
 **Parameters**:
-- `site` (string): 사이트명 (siteMap.js에 정의된 값)
+- `site` (string): 사이트명 (knueSites.ts의 siteMap에 정의된 값)
 - `key` / `bbsNo` / `nttNo` (number): 0 이상의 정수
 - `expDays` (number, optional): 만료까지 남은 일수 (1~3650). 생략 시 만료 없는
   레거시 4-요소 코드를 생성
@@ -97,7 +97,7 @@ function encodeURL(
 **Errors**:
 - `"지원하지 않는 사이트입니다: {site}"` - 유효하지 않은 사이트
 - `"key, bbsNo, nttNo는 반드시 숫자여야 합니다."` - 숫자 파라미터 검증 실패
-- `"오류: 유효기간은 1일에서 3650일 사이여야 합니다."` - `expDays`가 1~3650 범위를 벗어남 (validators.ts에서 검증)
+- `"오류: 유효기간은 1일에서 3650일 사이여야 합니다."` - `expDays`가 1~3650 범위를 벗어남 (validators.ts의 `parseEncodeQuery`에서 검증)
 
 ### Input Validation
 

@@ -7,7 +7,7 @@
 **Scope**:
 - In: 단축 코드 (문자열)
 - Out: 완전한 KNUE URL 또는 오류 메시지
-- 의존성: Sqids (reversible decoding), knueSites.js (역매핑)
+- 의존성: Sqids (reversible decoding), knueSites.ts (역매핑)
 
 ---
 
@@ -112,7 +112,7 @@ function decodeURL(code: string)
 
 ## Security
 
-- **Domain Whitelisting**: 모든 반환 URL은 `https://www.knue.ac.kr/`로 제한 (app.js에서 검증)
+- **Domain Whitelisting**: 모든 반환 URL은 `https://www.knue.ac.kr/`로 제한 (app.ts에서 검증)
 - **No Injection**: URLSearchParams로 안전한 파라미터 인코딩
 
 ---
@@ -123,7 +123,7 @@ function decodeURL(code: string)
 - [x] 모든 테스트 통과
 - [x] 100% 라인 커버리지
 - [x] 원본 파라미터 왕복 검증
-- [x] 보안: URL 도메인 검증 (app.js 포함)
+- [x] 보안: URL 도메인 검증 (app.ts 포함)
 
 **Test Files**: `test/index.test.ts` — decodeURL 테스트
 
