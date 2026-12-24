@@ -59,7 +59,7 @@
 | Case | site | key | bbsNo | nttNo | Expected Result | Note |
 |------|------|-----|-------|-------|---|---|
 | Valid encode | www | 12345 | 678 | 9012 | {code: "..."} | 모든 파라미터 정수 |
-| Invalid site | invalid | 123 | 456 | 789 | {error: "..."} | siteMap에 없는 사이트 |
+| Invalid site | invalid | 123 | 456 | 789 | {error: "..."} | siteMap에 없는 사이트 (`constructor` 등 상속 속성명 포함) |
 | Non-numeric | www | abc | 456 | 789 | {error: "..."} | key가 문자 |
 | Edge case | www | 0 | 0 | 0 | {code: "..."} | 최소값 |
 | Large numbers | www | 999999999 | 999999999 | 999999999 | {code: "..."} | 큰 수 |

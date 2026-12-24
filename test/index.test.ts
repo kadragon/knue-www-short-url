@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import Sqids from 'sqids';
 import { encodeURL, decodeURL, toKstEpochDay } from '../src/urlEncoder';
+import { siteMap } from '../src/knueSites';
 
 // Mirrors the Sqids config in src/urlEncoder.ts so we can craft a code that
 // decodes to a 6-element array (a shape decodeURL must always reject).
@@ -54,6 +55,60 @@ describe('URL Encoding/Decoding', () => {
     const result = encodeURL(invalidData);
     expect(result.error).toBeDefined();
     expect(result.code).toBeUndefined();
+  });
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'should report the inherited property name %s as an unsupported site',
+    (site) => {
+      expect(encodeURL({ site, key: 1, bbsNo: 2, nttNo: 3 })).toEqual({
+        error: `지원하지 않는 사이트입니다: ${site}`,
+      });
+    }
+  );
+
+  // REGRESSION GUARD: codes captured from published behavior. A changed code
+  // means a site ID or the Sqids configuration changed, which breaks live links.
+  const siteCodes = [
+    ['www', '2XG-DpMu'],
+    ['grad', 'n18YC~m-'],
+    ['edupol', 'mwFByBOw'],
+    ['kfund', 'UEYW3Qj6'],
+    ['eng', 'C~Le.vWg'],
+    ['education', 'uBeLCaPG'],
+    ['ece', 'xZRVv7JR'],
+    ['sped', 'tCJM9pOr'],
+    ['korean', '-3~bdgBR'],
+    ['german', 'bhHSZ5Fi'],
+    ['french', 'KmdyS7VI'],
+    ['history', '9H4oddAJ'],
+    ['english', 'aKnr5Jx7'],
+    ['social', 't-JM9pOr'],
+    ['chinese', '52KJcNsB'],
+    ['geography', 'ZYfiez0D'],
+    ['homeedu', 'wHX7UEhK'],
+    ['techedu', '2bG-DpMu'],
+    ['phys', 'FeE7apOy'],
+    ['bioedu', 'fENMBCvG'],
+    ['math', '.1u5bDJ3'],
+    ['earth', 'pvjHafb8'],
+    ['comedu', 'FsE7apOy'],
+    ['chemedu', 'Xlr742BN'],
+    ['envi', 'PQlgd4xV'],
+    ['artedu', 'c8MQ9T1d'],
+    ['music', 'Xhr742BN'],
+    ['phy', 'rRCGMA6b'],
+    ['ethics', 'QbDBjwUx'],
+    ['pr', 'rnCGMA6b'],
+    ['ipsi', 'vCOlu1WC'],
+    ['idea', 'WK.en2O4'],
+  ];
+
+  it.each(siteCodes)('should keep the published code for site %s', (site, code) => {
+    expect(encodeURL({ site, key: 1, bbsNo: 2, nttNo: 3 })).toEqual({ code });
+  });
+
+  it('should pin a code for every supported site', () => {
+    expect(siteCodes.map(([site]) => site)).toEqual(Object.keys(siteMap));
   });
 
   it('should return an error for invalid decoding code', () => {
