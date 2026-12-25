@@ -56,16 +56,34 @@ function parseIntegerParam(raw: string | undefined): number {
   return /^(\d+|-0*[1-9]\d*)$/.test(value) ? Number(value) : NaN;
 }
 
+/** What a page address asks the app to do. */
+export type Route =
+  { mode: 'inspect' } | { mode: 'decode'; code: string } | { mode: 'encode' } | { mode: 'default' };
+
 /**
- * Tells whether a query string is an encode request: it has at least one of the
- * required encode parameters. Other services add their own parameters to links
- * (for example, `?fbclid=...`), and those alone do not make a request.
+ * Decides the page mode from the query string. The first match wins:
  *
- * @param search - Query string, with or without the leading `?`.
+ * 1. `inspect=1` anywhere -> bulk inspection.
+ * 2. A first segment without `=` (`?XyZ123`) -> decode that code.
+ * 3. At least one of `site`, `key`, `bbsNo`, `nttNo` -> encode.
+ * 4. Anything else -> the default page.
+ *
+ * Other services append `name=value` parameters to shared links (for example,
+ * `?XyZ123&fbclid=...` or `?fbclid=...`). Those do not change the mode.
+ *
+ * Neither the code nor the encode parameters are validated here.
+ *
+ * @param search - `location.search`: empty, or starting with `?`.
  */
-export function isEncodeQuery(search: string): boolean {
+export function parseRoute(search: string): Route {
   const params = new URLSearchParams(search);
-  return ['site', 'key', 'bbsNo', 'nttNo'].some((name) => params.has(name));
+  if (params.get('inspect') === '1') return { mode: 'inspect' };
+
+  const code = search.substring(1).split('&')[0].trim();
+  if (code && !code.includes('=')) return { mode: 'decode', code };
+
+  const isEncode = ['site', 'key', 'bbsNo', 'nttNo'].some((name) => params.has(name));
+  return { mode: isEncode ? 'encode' : 'default' };
 }
 
 /**

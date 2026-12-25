@@ -12,7 +12,7 @@ Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `di
 |------|----------------|------------|
 | `app.ts` | Entry point. Global error handlers, encode/decode routing, DOM wiring | `urlEncoder`, `validators`, `uiHandlers`, `analytics`, `errorLogger`, `i18n`, `constants` |
 | `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` / `inspectShortUrl` | `knueSites`, `validators`, `i18n`, `constants`, `sqids` |
-| `validators.ts` | Pure input parsing and validation (encode query / code / inspection URL) | `constants`, `i18n` |
+| `validators.ts` | Pure input parsing and validation (page mode / encode query / code / inspection URL) | `constants`, `i18n` |
 | `inspectionBatch.ts` | Batch inspection text in, rows and problem-row text out | `urlEncoder`, `i18n` |
 | `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation, inspection form) | `inspectionBatch`, `constants`, `errorLogger`, `i18n`, `qrcode` |
 | `analytics.ts` | Best-effort redirect event to Umami Cloud | `constants`, `errorLogger` |
@@ -30,6 +30,7 @@ Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it tes
 
 ## Data flow
 
+- **Routing**: raw query string → `parseRoute` → inspect, decode, encode or default mode. `render()` in `app.ts` draws the chosen mode.
 - **Encode**: raw query string → `parseEncodeQuery` (parsing and validation order) → `encodeURL` (Sqids) → short code → QR.
 - **Decode**: short code → `validateDecodeCode` → `decodeURL` → reconstructed `https://www.knue.ac.kr/...` → `render()` in `app.ts` re-checks the `KNUE_DOMAIN` prefix before redirecting.
 
@@ -40,7 +41,7 @@ Pure logic (`urlEncoder`, `validators`) has no DOM/side effects — keeps it tes
 
 ## Inspection route
 
-`?inspect=1` is handled before encode/decode routing. `validators.ts` validates
+`parseRoute` checks `?inspect=1` before the encode and decode modes. `validators.ts` validates
 complete short URLs and compares expected originals; `urlEncoder.ts` exposes the
 pure `inspectShortUrl` API using the shared decoding core. `inspectionBatch.ts`
 parses tab-separated rows, preserves source line numbers, uses one inspection

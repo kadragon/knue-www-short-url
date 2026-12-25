@@ -62,7 +62,7 @@
   THEN 쿼리가 없을 때와 같은 시작 화면을 표시
   ```
   `site`, `key`, `bbsNo`, `nttNo` 중 하나라도 있으면 인코딩 요청으로 처리하고
-  (validators.ts의 `isEncodeQuery`), 빠진 파라미터가 있으면 AC-3의 오류를 표시한다.
+  (validators.ts의 `parseRoute`), 빠진 파라미터가 있으면 AC-3의 오류를 표시한다.
 
 ---
 

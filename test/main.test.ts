@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
-import { validateDecodeCode, parseEncodeQuery } from '../src/validators';
+import { validateDecodeCode, parseEncodeQuery, parseRoute } from '../src/validators';
 import { setLocale } from '../src/i18n';
 
 // Validator Unit Tests
@@ -35,6 +35,29 @@ describe('Validators Module', () => {
       const result = validateDecodeCode(maxCode);
       expect(result.valid).toBe(true);
       expect(result.error).toBeUndefined();
+    });
+  });
+
+  describe('parseRoute', () => {
+    it.each([
+      ['', { mode: 'default' }],
+      ['?', { mode: 'default' }],
+      ['?&', { mode: 'default' }],
+      ['?fbclid=x', { mode: 'default' }],
+      ['?expDays=30', { mode: 'default' }],
+      ['?inspect=0', { mode: 'default' }],
+      ['?abc', { mode: 'decode', code: 'abc' }],
+      ['? abc ', { mode: 'decode', code: 'abc' }],
+      ['?abc&fbclid=x', { mode: 'decode', code: 'abc' }],
+      ['?abc&site=www', { mode: 'decode', code: 'abc' }],
+      ['?site=www', { mode: 'encode' }],
+      ['?fbclid=x&nttNo=3', { mode: 'encode' }],
+      ['?&key=1', { mode: 'encode' }],
+      ['?inspect=1', { mode: 'inspect' }],
+      ['?site=www&inspect=1', { mode: 'inspect' }],
+      ['?abc&inspect=1', { mode: 'inspect' }],
+    ])('should route %j to %o', (search, route) => {
+      expect(parseRoute(search)).toEqual(route);
     });
   });
 

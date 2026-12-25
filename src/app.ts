@@ -1,6 +1,6 @@
 import { encodeURL, decodeURL, formatKstEpochDay } from './urlEncoder';
 import { VALIDATION } from './constants';
-import { validateDecodeCode, isEncodeQuery, parseEncodeQuery } from './validators';
+import { validateDecodeCode, parseEncodeQuery, parseRoute } from './validators';
 import { createCopyClickHandler, handleGenerateQRCode, renderInspection } from './uiHandlers';
 import { logError } from './errorLogger';
 import { t, initLocale, setLocale, getLocale } from './i18n';
@@ -22,12 +22,12 @@ window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => 
 /**
  * Initializes the main application logic and routes the current request.
  *
- * The application has three modes:
- * 1. Decode mode: ?<code> -> decode the original URL and redirect.
- * 2. Encode mode: ?site=...&key=...&bbsNo=...&nttNo=... -> create a short URL and QR code.
- * 3. Default mode: / or only unrelated parameters -> display the default message.
+ * `parseRoute` in validators.ts picks one of four modes:
+ * - Inspect mode: ?inspect=1 -> show the bulk inspection form.
+ * - Decode mode: ?<code> -> decode the original URL and redirect.
+ * - Encode mode: ?site=...&key=...&bbsNo=...&nttNo=... -> create a short URL and QR code.
+ * - Default mode: / or only unrelated parameters -> display the default message.
  *
- * Parses URL parameters and routes to the appropriate mode.
  * All inputs are validated through functions in validators.ts.
  *
  * @param loadedAt - Page-load time (epoch ms). Encoding uses it instead of the
@@ -43,6 +43,7 @@ function render(loadedAt: number): void {
 
   // Reference DOM elements that must exist when the page loads.
   const search = window.location.search;
+  const route = parseRoute(search);
   const resultDiv = document.getElementById('result') as HTMLDivElement;
   const qrCanvas = document.getElementById('qrCanvas') as HTMLCanvasElement;
   const copyInfoDiv = document.getElementById('copy-info') as HTMLDivElement;
@@ -51,7 +52,7 @@ function render(loadedAt: number): void {
   // Encode-success mode appends an <a> to resultDiv, so omitting this reset would
   // accumulate duplicate links.
   resultDiv.replaceChildren();
-  if (new URLSearchParams(search).get('inspect') === '1') {
+  if (route.mode === 'inspect') {
     document.getElementById('container')?.classList.add('inspection-container');
     qrCanvas.hidden = true;
     copyInfoDiv.hidden = true;
@@ -60,15 +61,13 @@ function render(loadedAt: number): void {
   }
 
   /**
-   * MODE 1: Decode Mode
+   * Decode Mode
    * Format: ?<code> (for example, ?XyZ123).
    * Action: decode the short code to the original URL and redirect.
-   *
-   * Only the first query segment is read. Other services append parameters to
-   * shared links (for example, ?XyZ123&fbclid=...), and those are ignored.
    */
-  const code = search.substring(1).split('&')[0].trim();
-  if (code && !code.includes('=')) {
+  if (route.mode === 'decode') {
+    const { code } = route;
+
     // Validate code length and format through validators.ts.
     const validation = validateDecodeCode(code);
     if (!validation.valid) {
@@ -100,13 +99,11 @@ function render(loadedAt: number): void {
   }
 
   /**
-   * MODE 2: Encode Mode
+   * Encode Mode
    * Format: ?site=<site>&key=<key>&bbsNo=<bbsNo>&nttNo=<nttNo>.
    * Action: encode URL parameters into a short code and generate a QR code.
-   *
-   * A query with none of these parameters falls through to the default mode.
    */
-  if (isEncodeQuery(search)) {
+  if (route.mode === 'encode') {
     // Parse and validate the query string through validators.ts.
     const query = parseEncodeQuery(search);
     if (!query.valid) {
@@ -156,7 +153,7 @@ function render(loadedAt: number): void {
   }
 
   /**
-   * MODE 3: Default Mode
+   * Default Mode
    * Format: / (no query string, or only parameters added by other services).
    * Action: display the default guidance message.
    */

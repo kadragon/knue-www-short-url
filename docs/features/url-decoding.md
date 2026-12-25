@@ -67,7 +67,8 @@
   THEN "?<code>"와 같은 원본 URL로 이동하고, 접속 통계에는 code만 전송
   ```
   쿼리의 첫 구간(`&` 앞)이 비어 있지 않고 `=`가 없으면 단축 코드로 처리한다.
-  `site=...`로 시작하는 인코딩 쿼리와 `inspect=1`은 해당하지 않는다.
+  `site=...`로 시작하는 인코딩 쿼리와 `inspect=1`은 해당하지 않는다
+  (validators.ts의 `parseRoute`).
 
 ---
 
@@ -144,6 +145,7 @@ function decodeURL(code: string)
 - `test/index.test.ts`
 - `test/main.test.ts`
 - `src/urlEncoder.ts:decodeURL()`
+- `src/validators.ts:parseRoute()`
 - `src/app.ts:render()`
 
 ## Local bulk inspection
