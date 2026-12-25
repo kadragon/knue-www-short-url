@@ -3,28 +3,19 @@
 import { VALIDATION } from './constants';
 import { t } from './i18n';
 
-interface ValidationResult {
-  valid: boolean;
-  error?: string;
-}
+type ValidationResult = { valid: true } | { valid: false; error: string };
 
 /**
- * Validates the presence and length of a code entered in decode mode.
+ * Validates the length of a code. `decodeURL` rejects a code of the wrong shape.
  *
- * @param code - Code to decode (extracted from a URL parameter).
+ * @param code - Code from `parseRoute` or a short URL.
  * @returns Validation result object.
  *
  * @example
  * validateDecodeCode('abc123');      // { valid: true }
- * validateDecodeCode('');            // { valid: false, error: 'Invalid address.' }
- * validateDecodeCode(null);          // { valid: false, error: 'Invalid address.' }
  * validateDecodeCode('a'.repeat(51)); // { valid: false, error: 'Error: Code is too long.' }
  */
-export function validateDecodeCode(code: unknown): ValidationResult {
-  if (!code || typeof code !== 'string') {
-    return { valid: false, error: t('INVALID_CODE') };
-  }
-
+export function validateDecodeCode(code: string): ValidationResult {
   if (code.length > VALIDATION.MAX_CODE_LENGTH) {
     return { valid: false, error: t('INVALID_CODE_LENGTH') };
   }
@@ -56,16 +47,34 @@ function parseIntegerParam(raw: string | undefined): number {
   return /^(\d+|-0*[1-9]\d*)$/.test(value) ? Number(value) : NaN;
 }
 
+/** What a page address asks the app to do. */
+export type Route =
+  { mode: 'inspect' } | { mode: 'decode'; code: string } | { mode: 'encode' } | { mode: 'default' };
+
 /**
- * Tells whether a query string is an encode request: it has at least one of the
- * required encode parameters. Other services add their own parameters to links
- * (for example, `?fbclid=...`), and those alone do not make a request.
+ * Decides the page mode from the query string. The first match wins:
  *
- * @param search - Query string, with or without the leading `?`.
+ * 1. The first `inspect` parameter is `1`, in any position -> bulk inspection.
+ * 2. A first segment without `=` (`?XyZ123`) -> decode that code.
+ * 3. At least one of `site`, `key`, `bbsNo`, `nttNo` -> encode.
+ * 4. Anything else -> the default page.
+ *
+ * Other services append `name=value` parameters to shared links (for example,
+ * `?XyZ123&fbclid=...` or `?fbclid=...`). Those do not change the mode.
+ *
+ * Neither the code nor the encode parameters are validated here.
+ *
+ * @param search - `location.search`: empty, or starting with `?`.
  */
-export function isEncodeQuery(search: string): boolean {
+export function parseRoute(search: string): Route {
   const params = new URLSearchParams(search);
-  return ['site', 'key', 'bbsNo', 'nttNo'].some((name) => params.has(name));
+  if (params.get('inspect') === '1') return { mode: 'inspect' };
+
+  const code = search.substring(1).split('&')[0].trim();
+  if (code && !code.includes('=')) return { mode: 'decode', code };
+
+  const isEncode = ['site', 'key', 'bbsNo', 'nttNo'].some((name) => params.has(name));
+  return { mode: isEncode ? 'encode' : 'default' };
 }
 
 /**

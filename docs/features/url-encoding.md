@@ -62,7 +62,7 @@
   THEN 쿼리가 없을 때와 같은 시작 화면을 표시
   ```
   `site`, `key`, `bbsNo`, `nttNo` 중 하나라도 있으면 인코딩 요청으로 처리하고
-  (validators.ts의 `isEncodeQuery`), 빠진 파라미터가 있으면 AC-3의 오류를 표시한다.
+  (validators.ts의 `parseRoute`), 빠진 파라미터가 있으면 AC-3의 오류를 표시한다.
 
 ---
 
@@ -92,7 +92,7 @@ function encodeURL(
     expDays?: number; // 만료까지 남은 일수(1~3650). 생략 시 만료 없음(4-요소 코드).
   },
   now?: number // epoch ms, 테스트용 시계 고정 인자. 기본값 Date.now()
-): { code?: string; error?: string; expiryEpochDay?: number }
+): { code: string; expiryEpochDay?: number } | { error: string }
 ```
 
 **Parameters**:

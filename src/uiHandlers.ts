@@ -37,33 +37,6 @@ async function writeClipboard(
 }
 
 /**
- * Copies a short URL to the clipboard and provides user feedback.
- *
- * Checks for Clipboard API support and copies asynchronously when available.
- * Reports success or failure to the user with alert().
- * Handles errors with alert() instead of throwing.
- *
- * @param url - URL to copy to the clipboard (short URL).
- * @returns Resolves after copying or notifying the user.
- *
- * @example
- * // Success case
- * await handleCopyToClipboard('https://knue.url.kr/?abc123');
- * // With navigator.clipboard support: alert('Copied to clipboard.').
- *
- * @example
- * // Clipboard API unavailable
- * await handleCopyToClipboard('https://knue.url.kr/?abc123');
- * // alert('Automatic copy is not supported in this environment. Please copy manually.').
- */
-export async function handleCopyToClipboard(url: string): Promise<void> {
-  await writeClipboard(url, (outcome, error) => {
-    if (outcome === 'CLIPBOARD_COPY_FAILED') logError('Clipboard', error);
-    alert(t(outcome));
-  });
-}
-
-/**
  * Encodes the given URL as a QR code and renders it on a Canvas.
  *
  * QR generation is asynchronous and returns a Promise.
@@ -98,24 +71,23 @@ export async function handleGenerateQRCode(canvas: HTMLCanvasElement, url: strin
 }
 
 /**
- * Creates a handler function for a click event listener.
+ * Creates a click handler that copies a short URL to the clipboard.
  *
- * As a higher-order function, accepts a URL and returns an event handler.
- * The returned handler prevents the default action and calls handleCopyToClipboard().
+ * The handler prevents the default action (following the link) and reports the
+ * outcome with alert(). It logs a failed copy and never throws.
  *
  * @param url - URL to copy on click (short URL).
- * @returns Async handler function for the click event.
  *
  * @example
- * const link = document.querySelector('a');
- * const handler = createCopyClickHandler('https://knue.url.kr/?abc123');
- * link.addEventListener('click', handler);
- * // Clicking the link copies the URL to the clipboard.
+ * link.addEventListener('click', createCopyClickHandler('https://knue.url.kr/?abc123'));
  */
 export function createCopyClickHandler(url: string) {
   return async (event: Event) => {
     event.preventDefault();
-    await handleCopyToClipboard(url);
+    await writeClipboard(url, (outcome, error) => {
+      if (outcome === 'CLIPBOARD_COPY_FAILED') logError('Clipboard', error);
+      alert(t(outcome));
+    });
   };
 }
 
