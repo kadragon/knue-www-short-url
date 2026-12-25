@@ -3,30 +3,6 @@
 import { VALIDATION } from './constants';
 import { t } from './i18n';
 
-/**
- * Checks whether a value is a valid number.
- *
- * Performs typeof, NaN, and Infinity checks.
- * Rejects null, undefined, strings, NaN, Infinity, -Infinity, and similar values.
- *
- * @param value - Value to validate (any type).
- * @returns true for a valid number; otherwise false.
- *
- * @example
- * isValidNumber(123);        // true
- * isValidNumber(0);          // true
- * isValidNumber(-5);         // true
- * isValidNumber(3.14);       // true
- * isValidNumber(NaN);        // false
- * isValidNumber(Infinity);   // false
- * isValidNumber(null);       // false
- * isValidNumber(undefined);  // false
- * isValidNumber("123");      // false
- */
-export function isValidNumber(value: unknown): value is number {
-  return typeof value === 'number' && !isNaN(value) && isFinite(value);
-}
-
 interface ValidationResult {
   valid: boolean;
   error?: string;
@@ -108,7 +84,7 @@ export function parseEncodeQuery(search: string): EncodeQueryResult {
   const nttNo = parseIntegerParam(params.nttNo);
   const numbers = [key, bbsNo, nttNo];
 
-  if (!site || !numbers.every(isValidNumber)) {
+  if (!site || !numbers.every(Number.isFinite)) {
     return { valid: false, error: t('MISSING_PARAMETERS') };
   }
 

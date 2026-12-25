@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
-import { validateDecodeCode, parseEncodeQuery, isValidNumber } from '../src/validators';
+import { validateDecodeCode, parseEncodeQuery } from '../src/validators';
 import { setLocale } from '../src/i18n';
 
 // Validator Unit Tests
@@ -133,31 +133,6 @@ describe('Validators Module', () => {
         error: MISSING,
       });
       expect(parse({ key: '-1', expDays: 'foo' })).toEqual({ valid: false, error: RANGE });
-    });
-  });
-
-  describe('isValidNumber', () => {
-    it('should return true for valid numbers', () => {
-      expect(isValidNumber(123)).toBe(true);
-      expect(isValidNumber(0)).toBe(true);
-      expect(isValidNumber(-1)).toBe(true);
-      expect(isValidNumber(3.14)).toBe(true);
-    });
-
-    it('should return false for NaN', () => {
-      expect(isValidNumber(NaN)).toBe(false);
-    });
-
-    it('should return false for Infinity', () => {
-      expect(isValidNumber(Infinity)).toBe(false);
-      expect(isValidNumber(-Infinity)).toBe(false);
-    });
-
-    it('should return false for non-numbers', () => {
-      expect(isValidNumber('123')).toBe(false);
-      expect(isValidNumber(null)).toBe(false);
-      expect(isValidNumber(undefined)).toBe(false);
-      expect(isValidNumber({})).toBe(false);
     });
   });
 });

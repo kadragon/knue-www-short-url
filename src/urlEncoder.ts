@@ -1,7 +1,7 @@
 import Sqids from 'sqids';
 import { siteMap, siteMapReverse } from './knueSites';
 import { t } from './i18n';
-import { isValidNumber, parseInspectionUrl, matchesExpectedUrl } from './validators';
+import { parseInspectionUrl, matchesExpectedUrl, type EncodeRequest } from './validators';
 import { ERROR_MESSAGES } from './constants';
 
 /**
@@ -23,15 +23,6 @@ const sqids = new Sqids({
   // Do not generate reserved or special words.
   blocklist: new Set(['admin', 'www', 'api']),
 });
-
-interface EncodeParams {
-  site: string;
-  key: unknown;
-  bbsNo: unknown;
-  nttNo: unknown;
-  /** Days until expiry. Omitted → a legacy 4-element code that never expires. */
-  expDays?: number;
-}
 
 /** One day in milliseconds. Used for epoch-day arithmetic. */
 const MS_PER_DAY = 86_400_000;
@@ -77,16 +68,15 @@ interface EncodeResult {
 }
 
 /**
- * Encodes URL parameters with Sqids to create a short code.
+ * Encodes a validated request with Sqids to create a short code.
  *
  * Algorithm:
  * 1. Convert the site string to a site number (1..N) using siteMap.
  * 2. Encode the number array [siteNum, key, bbsNo, nttNo] with Sqids.
  * 3. Return the short ID string (for example, "AbC123").
  *
- * Error cases:
- * - Unsupported site name.
- * - Invalid numbers (null, undefined, NaN, Infinity, and so on).
+ * The only error case is an unsupported site name: `parseEncodeQuery` has already
+ * checked the numbers.
  *
  * This function does not throw and always returns an object.
  * Callers determine success or failure from result.error or result.code.
@@ -96,7 +86,7 @@ interface EncodeResult {
  * the original four elements, preserving compatibility for existing links
  * issued without expiry (the same four-element array always produces the same code).
  *
- * @param params - Parameters to encode (`expDays` is optional).
+ * @param request - Request returned by `parseEncodeQuery` (`expDays` is optional).
  * @param now - Current time (epoch ms), optional for fixed-clock tests;
  *   defaults to `Date.now()`.
  * @returns Encoding result: `code` (and `expiryEpochDay` when `expDays` is set)
@@ -117,15 +107,12 @@ interface EncodeResult {
  * // result: { error: "Unsupported site: invalid" }
  */
 export function encodeURL(
-  { site, key, bbsNo, nttNo, expDays }: EncodeParams,
+  { site, key, bbsNo, nttNo, expDays }: EncodeRequest,
   now: number = Date.now()
 ): EncodeResult {
   const siteNum = siteMap.get(site);
   if (siteNum === undefined) {
     return { error: t('UNSUPPORTED_SITE', site) };
-  }
-  if (!isValidNumber(key) || !isValidNumber(bbsNo) || !isValidNumber(nttNo)) {
-    return { error: t('INVALID_NUMERIC_PARAMS') };
   }
 
   if (expDays === undefined) {
