@@ -70,6 +70,25 @@
   `site=...`로 시작하는 인코딩 쿼리와 `inspect=1`은 해당하지 않는다
   (validators.ts의 `parseRoute`).
 
+- **AC-8**: 다시 인코딩했을 때 같은 코드가 나오지 않으면 오류
+  ```gherkin
+  GIVEN 발급된 코드에서 한 글자가 바뀌어, 해석한 숫자를 다시 인코딩하면 다른 코드가 됨
+  WHEN decodeURL(code) 호출
+  THEN {error: "잘못된 코드입니다."} 반환, 이동과 접속 통계 전송 없음
+  ```
+  Sqids는 거의 모든 문자열을 숫자로 해석하므로 이 비교가 없으면 오타 난 코드
+  대부분이 다른 게시글로 연결된다. 오타 난 코드가 우연히 다른 유효한 코드와
+  같으면 걸러낼 수 없다.
+
+- **AC-9**: 2025-07-27 이전 설정으로 발급된 코드도 복원
+  ```gherkin
+  GIVEN Sqids 기본 설정(알파벳, 최소 길이, 차단 단어)으로 발급된 4-요소 코드
+  WHEN decodeURL(code) 호출
+  THEN 원본 URL 반환
+  ```
+  현재 설정으로 먼저 해석하고, 유효하지 않을 때만 이전 설정으로 해석한다.
+  AC-8의 비교는 두 설정에 모두 적용한다.
+
 ---
 
 ## Examples (Tabular)
@@ -80,6 +99,8 @@
 | Valid decode with expiry | 5-요소 코드, 만료일 미도래 | {url: "https://www.knue.ac.kr/..."} | 왕복 테스트 |
 | Invalid code | "invalid" | {error: "잘못된 코드입니다."} | Sqids.decode([]) 반환 |
 | Wrong length | "XYZ" (3개 미만 값) | {error: "잘못된 코드입니다."} | 배열 길이가 4도 5도 아님 |
+| Mistyped code | "2XG-DpM8" (원래 "2XG-DpMu") | {error: "잘못된 코드입니다."} | 다시 인코딩하면 다른 코드 |
+| First configuration | "RgerNuT8" | {url: "https://www.knue.ac.kr/..."} | 2025-07-27 이전 발급 |
 | Bad siteNum | code가 36을 디코드 | {error: "존재하지 않는 사이트 코드입니다."} | siteMapReverse 누락 |
 | Expired | 5-요소 코드, expiryEpochDay(KST)가 지남 | {error: "만료된 코드입니다."} | `toKstEpochDay(now) > expiryEpochDay` |
 
@@ -100,7 +121,7 @@ function decodeURL(code: string)
 
 **Errors**:
 - `"오류: 코드 길이가 너무 깁니다."` - 코드가 50자(`VALIDATION.MAX_CODE_LENGTH`)를 넘음. 다른 검사보다 먼저 확인
-- `"잘못된 코드입니다."` - 코드 형식 오류 또는 배열 길이가 4(만료 없음)도 5(만료 포함)도 아님
+- `"잘못된 코드입니다."` - 코드 형식 오류, 배열 길이가 4(만료 없음)도 5(만료 포함)도 아님, 또는 다시 인코딩한 결과가 코드와 다름
 - `"존재하지 않는 사이트 코드입니다."` - siteMapReverse 누락
 - `"만료된 코드입니다."` - 5-요소 코드이며 KST 기준 만료일이 지남
 
@@ -131,7 +152,7 @@ function decodeURL(code: string)
 
 ## Acceptance / DoD
 
-- [x] AC-1~7 구현
+- [x] AC-1~9 구현
 - [x] 모든 테스트 통과
 - [x] 100% 라인 커버리지
 - [x] 원본 파라미터 왕복 검증
@@ -159,8 +180,8 @@ core; the existing redirect API still returns only an error for expired links.
 Inspection retains a structurally valid expired URL and prioritizes expiry over
 expected-original mismatch in its status; its reason reports both issues when an
 expired link also mismatches the expected original. Invalid site IDs remain invalid
-even when expired. Decoded numbers outside the safe-integer range are rejected
-before canonical re-encoding, so malformed rows cannot interrupt the batch.
+even when expired. The shared core rejects decoded numbers outside the safe-integer
+range before canonical re-encoding, so malformed rows cannot interrupt the batch.
 
 The input boundary accepts only complete `https://www.knue.ac.kr/s/?<code>` URLs,
 with the configured maximum code length and Sqids alphabet. Other origins,

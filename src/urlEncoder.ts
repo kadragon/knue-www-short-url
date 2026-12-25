@@ -24,6 +24,14 @@ const sqids = new Sqids({
   blocklist: new Set(['admin', 'www', 'api']),
 });
 
+/**
+ * The configuration used until 2025-07-27: the default Sqids options and four
+ * elements. It only reads codes that may still be in print; new codes never use it.
+ *
+ * @private
+ */
+const firstSqids = new Sqids();
+
 /** One day in milliseconds. Used for epoch-day arithmetic. */
 const MS_PER_DAY = 86_400_000;
 
@@ -130,8 +138,9 @@ type DecodeResult = { url: string; error?: undefined } | { error: string; url?: 
  * Decodes a short code string to its original KNUE URL.
  *
  * A code longer than `VALIDATION.MAX_CODE_LENGTH` is rejected without decoding.
- * Only codes with four elements (legacy, no expiry) or five elements (with
- * expiry) are valid. Other lengths are treated as format errors. Five-element
+ * Only codes with four elements (no expiry) or five elements (with expiry) that
+ * encode back to the same code are valid. Anything else is a format error.
+ * Codes issued with the first configuration (see `firstSqids`) stay valid. Five-element
  * codes remain valid through KST midnight on the encoded expiry day and expire
  * starting on the following KST date.
  *
@@ -171,9 +180,31 @@ type DecodeDetails = { expired: boolean } & (
   { url: string; reason?: undefined } | { reason: MessageKey; url?: undefined }
 );
 
+/**
+ * Decodes a code only when the numbers encode back to that same code.
+ *
+ * Sqids reads numbers from almost any string in its alphabet, so without this
+ * check most mistyped codes restore the address of another post. `encode` throws
+ * beyond the safe-integer range, so that range is checked first.
+ */
+function decodeCanonical(encoder: Sqids, code: string): number[] | undefined {
+  const numbers = encoder.decode(code);
+  return numbers.every(Number.isSafeInteger) && encoder.encode(numbers) === code
+    ? numbers
+    : undefined;
+}
+
+/** Reads the numbers of a code this app can have issued, or undefined for any other string. */
+function decodeNumbers(code: string): number[] | undefined {
+  const current = decodeCanonical(sqids, code);
+  if (current?.length === 4 || current?.length === 5) return current;
+  const first = decodeCanonical(firstSqids, code);
+  return first?.length === 4 ? first : undefined;
+}
+
 function decodeDetails(code: string, now: number): DecodeDetails {
-  const arr = sqids.decode(code);
-  if (arr.length !== 4 && arr.length !== 5) {
+  const arr = decodeNumbers(code);
+  if (!arr) {
     return { reason: 'INVALID_CODE_FORMAT', expired: false };
   }
 
@@ -210,13 +241,6 @@ export function inspectShortUrl(
 ): InspectionResult {
   const code = parseInspectionUrl(input);
   if (!code) return { status: 'invalid', reason: 'INSPECT_URL_ERROR' };
-  const numbers = sqids.decode(code);
-  if (
-    numbers.some((value) => !Number.isSafeInteger(value) || value < 0) ||
-    sqids.encode(numbers) !== code
-  ) {
-    return { status: 'invalid', reason: 'INVALID_CODE_FORMAT' };
-  }
   const result = decodeDetails(code, now);
   if (result.reason) return { status: 'invalid', reason: result.reason };
   const mismatch = Boolean(expected?.trim() && !matchesExpectedUrl(result.url, expected));

@@ -117,6 +117,32 @@ describe('URL Encoding/Decoding', () => {
     expect(result.url).toBeUndefined();
   });
 
+  it.each(siteCodes)(
+    'should restore the original URL of the published code for %s',
+    (site, code) => {
+      expect(decodeURL(code)).toEqual({
+        url: `https://www.knue.ac.kr/${site}/selectBbsNttView.do?key=1&bbsNo=2&nttNo=3`,
+      });
+    }
+  );
+
+  // One character away from a published code. Sqids still reads four numbers
+  // from the first two, but they encode to a different code.
+  it.each(['2XG-DpM8', '2cG-DpMu', 'RgerNuT9'])('should reject the mistyped code %s', (code) => {
+    expect(decodeURL(code)).toEqual({ error: '잘못된 코드입니다.' });
+  });
+
+  // REGRESSION GUARD: issued with the default Sqids options, which the app used
+  // until 2025-07-27.
+  it.each([
+    ['RgerNuT8', 'key=1&bbsNo=2&nttNo=3'],
+    ['SmIIYFsAGqiec', 'key=12345&bbsNo=678&nttNo=9012'],
+  ])('should restore the code %s issued with the first configuration', (code, query) => {
+    expect(decodeURL(code)).toEqual({
+      url: `https://www.knue.ac.kr/www/selectBbsNttView.do?${query}`,
+    });
+  });
+
   it.each([
     [50, '잘못된 코드입니다.'],
     [51, '오류: 코드 길이가 너무 깁니다.'],
