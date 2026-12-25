@@ -1,4 +1,4 @@
-import { encodeURL, decodeURL, kstEpochDayToDate } from './urlEncoder';
+import { encodeURL, decodeURL, formatKstEpochDay } from './urlEncoder';
 import { VALIDATION } from './constants';
 import { validateDecodeCode, parseEncodeQuery } from './validators';
 import { createCopyClickHandler, handleGenerateQRCode, renderInspection } from './uiHandlers';
@@ -132,12 +132,8 @@ function render(loadedAt: number): void {
       // second Date.now() — near midnight the two clock reads could disagree
       // and the label would name a different day than the code carries.
       if (result.expiryEpochDay !== undefined) {
-        const expiryDate = kstEpochDayToDate(result.expiryEpochDay);
         const expiryDiv = document.createElement('div');
-        expiryDiv.textContent = t(
-          'EXPIRES_ON',
-          expiryDate.toLocaleDateString(getLocale(), { timeZone: 'Asia/Seoul' })
-        );
+        expiryDiv.textContent = t('EXPIRES_ON', formatKstEpochDay(result.expiryEpochDay));
         resultDiv.appendChild(expiryDiv);
       }
 

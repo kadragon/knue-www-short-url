@@ -1,6 +1,6 @@
 import Sqids from 'sqids';
 import { siteMap, siteMapReverse } from './knueSites';
-import { t } from './i18n';
+import { getLocale, t } from './i18n';
 import { parseInspectionUrl, matchesExpectedUrl, type EncodeRequest } from './validators';
 import { ERROR_MESSAGES } from './constants';
 
@@ -49,15 +49,14 @@ export function toKstEpochDay(now: number): number {
 }
 
 /**
- * Turns a KST epoch day back into the `Date` (a UTC instant) representing
- * midnight KST of that day. Used to display the expiry date, paired with
- * `toLocaleDateString(..., { timeZone: 'Asia/Seoul' })`.
+ * Formats a KST epoch day as a calendar date in the active locale. The date is
+ * the KST one whatever time zone the viewer is in.
  *
  * @param epochDay - a KST epoch day as returned by `toKstEpochDay`
- * @returns Date at 00:00 KST of that day
  */
-export function kstEpochDayToDate(epochDay: number): Date {
-  return new Date(epochDay * MS_PER_DAY - KST_OFFSET_MS);
+export function formatKstEpochDay(epochDay: number): string {
+  const midnightKst = new Date(epochDay * MS_PER_DAY - KST_OFFSET_MS);
+  return midnightKst.toLocaleDateString(getLocale(), { timeZone: 'Asia/Seoul' });
 }
 
 interface EncodeResult {

@@ -139,7 +139,7 @@ describe('Validators Module', () => {
 
 // Mock dependencies
 vi.mock('../src/urlEncoder', async (importOriginal) => {
-  // `kstEpochDayToDate` is pure (no DOM/network side effects), so keep the
+  // `formatKstEpochDay` is pure (no DOM/network side effects), so keep the
   // real implementation; only encodeURL/decodeURL need per-test mocking.
   const actual = await importOriginal<typeof import('../src/urlEncoder')>();
   return {
@@ -380,22 +380,29 @@ describe('main.ts Logic', () => {
       expect(resultDiv?.textContent).toContain('유효기간:');
     });
 
-    it('renders the expiry date from the encoded expiryEpochDay rather than recomputing it from a fresh clock read', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=30';
-      // KST epoch day for 2026-06-15 (see src/urlEncoder.ts `toKstEpochDay`).
-      const expiryEpochDay = Math.floor(Date.UTC(2026, 5, 15) / 86_400_000);
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode', expiryEpochDay });
+    it.each([
+      ['ko', '유효기간:', [2026, 6, 15]],
+      ['en', 'Expires on:', [6, 15, 2026]],
+    ] as const)(
+      'renders the encoded expiryEpochDay as a %s KST date',
+      async (locale, prefix, date) => {
+        setLocale(locale);
+        window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=30';
+        // KST epoch day for 2026-06-15 (see src/urlEncoder.ts `toKstEpochDay`).
+        const expiryEpochDay = Math.floor(Date.UTC(2026, 5, 15) / 86_400_000);
+        mockedEncodeURL.mockReturnValue({ code: 'shortCode', expiryEpochDay });
 
-      runOnload();
-      await flushPromises();
+        runOnload();
+        await flushPromises();
 
-      // The label names 2026-06-15 in Asia/Seoul, independent of the machine's
-      // local clock/timezone. Compare the date parts only: the ko separators
-      // come from ICU data and differ between Node versions.
-      const label = document.getElementById('result')?.lastElementChild?.textContent;
-      expect(label).toContain('유효기간:');
-      expect(label?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
-    });
+        // The label names 2026-06-15 in Asia/Seoul, independent of the machine's
+        // local clock/timezone. Compare the date parts only: the ko separators
+        // come from ICU data and differ between Node versions.
+        const label = document.getElementById('result')?.lastElementChild?.textContent;
+        expect(label).toContain(prefix);
+        expect(label?.match(/\d+/g)?.map(Number)).toEqual(date);
+      }
+    );
 
     it('should display an error when expDays is out of the valid range', () => {
       window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=99999';
