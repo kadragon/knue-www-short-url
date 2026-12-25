@@ -5,36 +5,15 @@ import { setLocale } from '../src/i18n';
 // Validator Unit Tests
 describe('Validators Module', () => {
   describe('validateDecodeCode', () => {
-    it('should reject empty code', () => {
-      const result = validateDecodeCode('');
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('잘못된 주소입니다.');
-    });
-
-    it('should reject null code', () => {
-      const result = validateDecodeCode(null);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('잘못된 주소입니다.');
-    });
-
     it('should reject code exceeding max length', () => {
-      const longCode = 'a'.repeat(51);
-      const result = validateDecodeCode(longCode);
-      expect(result.valid).toBe(false);
-      expect(result.error).toBe('오류: 코드 길이가 너무 깁니다.');
+      expect(validateDecodeCode('a'.repeat(51))).toEqual({
+        valid: false,
+        error: '오류: 코드 길이가 너무 깁니다.',
+      });
     });
 
-    it('should accept valid code', () => {
-      const result = validateDecodeCode('validCode123');
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
-    });
-
-    it('should accept code at max length', () => {
-      const maxCode = 'a'.repeat(50);
-      const result = validateDecodeCode(maxCode);
-      expect(result.valid).toBe(true);
-      expect(result.error).toBeUndefined();
+    it.each(['validCode123', 'a'.repeat(50)])('should accept %s', (code) => {
+      expect(validateDecodeCode(code)).toEqual({ valid: true });
     });
   });
 
@@ -295,17 +274,6 @@ describe('main.ts Logic', () => {
       // decodeResult.error is surfaced verbatim rather than replaced by the
       // generic invalid-address message.
       expect(window.alert).toHaveBeenCalledWith('잘못된 코드입니다.');
-      expect(window.location.href).toBe('/');
-      expect(fetch).not.toHaveBeenCalled();
-    });
-
-    it('should fall back to the generic invalid-code message when decodeResult.error is absent', () => {
-      window.location.search = '?invalidCode';
-      mockedDecodeURL.mockReturnValue({});
-
-      runOnload();
-
-      expect(window.alert).toHaveBeenCalledWith('잘못된 주소입니다.');
       expect(window.location.href).toBe('/');
       expect(fetch).not.toHaveBeenCalled();
     });

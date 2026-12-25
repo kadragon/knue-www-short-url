@@ -92,7 +92,7 @@ function encodeURL(
     expDays?: number; // 만료까지 남은 일수(1~3650). 생략 시 만료 없음(4-요소 코드).
   },
   now?: number // epoch ms, 테스트용 시계 고정 인자. 기본값 Date.now()
-): { code?: string; error?: string; expiryEpochDay?: number }
+): { code: string; expiryEpochDay?: number } | { error: string }
 ```
 
 **Parameters**:

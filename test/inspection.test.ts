@@ -76,6 +76,7 @@ describe('short URL inspection', () => {
     'http://www.knue.ac.kr/s/?CODE',
     'https://evil.test/s/?CODE',
     'https://www.knue.ac.kr/?CODE',
+    'https://www.knue.ac.kr/s/?',
     'https://www.knue.ac.kr/s/?CODE#fragment',
     'https://user@www.knue.ac.kr/s/?CODE',
     'https://www.knue.ac.kr/s/?CODE&x=1',

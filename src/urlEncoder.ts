@@ -59,12 +59,10 @@ export function formatKstEpochDay(epochDay: number): string {
   return midnightKst.toLocaleDateString(getLocale(), { timeZone: 'Asia/Seoul' });
 }
 
-interface EncodeResult {
-  code?: string;
-  error?: string;
-  /** Expiry date (KST epoch day), set only when `expDays` is provided. */
-  expiryEpochDay?: number;
-}
+/** Either a code or an error, never both. `expiryEpochDay` is set only with `expDays`. */
+type EncodeResult =
+  | { code: string; expiryEpochDay?: number; error?: undefined }
+  | { error: string; code?: undefined; expiryEpochDay?: undefined };
 
 /**
  * Encodes a validated request with Sqids to create a short code.
@@ -125,10 +123,8 @@ export function encodeURL(
   };
 }
 
-interface DecodeResult {
-  url?: string;
-  error?: string;
-}
+/** Either a URL or an error, never both. */
+type DecodeResult = { url: string; error?: undefined } | { error: string; url?: undefined };
 
 /**
  * Decodes a short code string to its original KNUE URL.
@@ -168,13 +164,15 @@ export function decodeURL(code: string, now: number = Date.now()): DecodeResult 
   return { url: result.url };
 }
 
-function decodeDetails(
-  code: string,
-  now: number
-): { url?: string; expired?: boolean; reason?: keyof typeof ERROR_MESSAGES } {
+/** Either a restored URL or the reason there is none. Both kinds can be expired. */
+type DecodeDetails = { expired: boolean } & (
+  { url: string; reason?: undefined } | { reason: keyof typeof ERROR_MESSAGES; url?: undefined }
+);
+
+function decodeDetails(code: string, now: number): DecodeDetails {
   const arr = sqids.decode(code);
   if (arr.length !== 4 && arr.length !== 5) {
-    return { reason: 'INVALID_CODE_FORMAT' };
+    return { reason: 'INVALID_CODE_FORMAT', expired: false };
   }
 
   const [siteNum, key, bbsNo, nttNo, expiryEpochDay] = arr;
@@ -219,7 +217,7 @@ export function inspectShortUrl(
   }
   const result = decodeDetails(code, now);
   if (result.reason) return { status: 'invalid', reason: result.reason };
-  const mismatch = Boolean(expected?.trim() && !matchesExpectedUrl(result.url!, expected));
+  const mismatch = Boolean(expected?.trim() && !matchesExpectedUrl(result.url, expected));
   if (result.expired) {
     return {
       status: 'expired',

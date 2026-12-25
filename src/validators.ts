@@ -3,28 +3,19 @@
 import { VALIDATION } from './constants';
 import { t } from './i18n';
 
-interface ValidationResult {
-  valid: boolean;
-  error?: string;
-}
+type ValidationResult = { valid: true } | { valid: false; error: string };
 
 /**
- * Validates the presence and length of a code entered in decode mode.
+ * Validates the length of a code. `decodeURL` rejects a code of the wrong shape.
  *
- * @param code - Code to decode (extracted from a URL parameter).
+ * @param code - Code from `parseRoute` or a short URL.
  * @returns Validation result object.
  *
  * @example
  * validateDecodeCode('abc123');      // { valid: true }
- * validateDecodeCode('');            // { valid: false, error: 'Invalid address.' }
- * validateDecodeCode(null);          // { valid: false, error: 'Invalid address.' }
  * validateDecodeCode('a'.repeat(51)); // { valid: false, error: 'Error: Code is too long.' }
  */
-export function validateDecodeCode(code: unknown): ValidationResult {
-  if (!code || typeof code !== 'string') {
-    return { valid: false, error: t('INVALID_CODE') };
-  }
-
+export function validateDecodeCode(code: string): ValidationResult {
   if (code.length > VALIDATION.MAX_CODE_LENGTH) {
     return { valid: false, error: t('INVALID_CODE_LENGTH') };
   }

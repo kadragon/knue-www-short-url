@@ -68,7 +68,7 @@ function render(loadedAt: number): void {
   if (route.mode === 'decode') {
     const { code } = route;
 
-    // Validate code length and format through validators.ts.
+    // Validate the code length through validators.ts.
     const validation = validateDecodeCode(code);
     if (!validation.valid) {
       alert(validation.error);
@@ -89,8 +89,8 @@ function render(loadedAt: number): void {
       trackRedirect(code);
       window.location.href = decodeResult.url;
     } else {
-      // Surface the specific decode error (e.g. expired code) when present,
-      // falling back to the generic invalid-code message otherwise.
+      // Show the specific decode error (e.g. expired code). A URL outside the
+      // KNUE domain has none, so it gets the generic invalid-code message.
       alert(decodeResult.error ?? t('INVALID_CODE'));
       // See above: stay on the app root for sub-path deployments.
       window.location.href = window.location.pathname;
@@ -115,7 +115,7 @@ function render(loadedAt: number): void {
     const result = encodeURL(query.request, loadedAt);
 
     // On successful encoding: build the short URL and render its QR code.
-    if (result.code) {
+    if (result.error === undefined) {
       // Build the short URL from the current origin and short code.
       // Example: https://knue.url.kr/?abc123
       const shortUrl = `${window.location.origin}${window.location.pathname}?${result.code}`;
