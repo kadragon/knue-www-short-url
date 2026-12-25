@@ -55,6 +55,15 @@
   언어를 바꿔도 코드, QR 코드, 만료일은 그대로이고 문구만 바뀐다.
   만료일 문구의 날짜는 `formatKstEpochDay()`가 KST 기준으로 만든다.
 
+- **AC-6**: 인코딩 파라미터가 하나도 없는 쿼리는 시작 화면을 표시
+  ```gherkin
+  GIVEN 외부 서비스가 파라미터를 붙인 시작 화면 주소 "?fbclid=..."
+  WHEN 페이지를 열면
+  THEN 쿼리가 없을 때와 같은 시작 화면을 표시
+  ```
+  `site`, `key`, `bbsNo`, `nttNo` 중 하나라도 있으면 인코딩 요청으로 처리하고
+  (validators.ts의 `isEncodeQuery`), 빠진 파라미터가 있으면 AC-3의 오류를 표시한다.
+
 ---
 
 ## Examples (Tabular)
@@ -152,7 +161,7 @@ function encodeURL(
 
 ## Acceptance / DoD
 
-- [x] AC-1~4 구현
+- [x] AC-1~6 구현
 - [x] 모든 테스트 통과
 - [x] 100% 라인 커버리지(핵심 함수)
 - [x] JSDoc 주석

@@ -57,6 +57,18 @@ function parseIntegerParam(raw: string | undefined): number {
 }
 
 /**
+ * Tells whether a query string is an encode request: it has at least one of the
+ * required encode parameters. Other services add their own parameters to links
+ * (for example, `?fbclid=...`), and those alone do not make a request.
+ *
+ * @param search - Query string, with or without the leading `?`.
+ */
+export function isEncodeQuery(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return ['site', 'key', 'bbsNo', 'nttNo'].some((name) => params.has(name));
+}
+
+/**
  * Parses and validates an encode-mode query string.
  *
  * Checks run in a fixed order and the first failure is reported: required
