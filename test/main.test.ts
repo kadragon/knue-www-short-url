@@ -265,6 +265,17 @@ describe('main.ts Logic', () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
+    it('should reject a mistyped code that decodes to another post without tracking it', () => {
+      window.location.pathname = '/s/';
+      window.location.search = `?${CODE.replace(/u$/, '8')}`;
+
+      runOnload();
+
+      expect(window.alert).toHaveBeenCalledExactlyOnceWith('잘못된 코드입니다.');
+      expect(window.location.href).toBe('/s/');
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
     it('should report a code over the length limit before any other decode error', () => {
       window.location.pathname = '/s/';
       window.location.search = `?${'a'.repeat(51)}`;

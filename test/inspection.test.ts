@@ -56,6 +56,16 @@ describe('short URL inspection', () => {
       'mismatch'
     );
   });
+  it('accepts a code issued with the first configuration but not a mistyped one', () => {
+    const link = 'https://www.knue.ac.kr/s/?RgerNuT8';
+    expect(inspectShortUrl(link, original, now)).toMatchObject({ status: 'valid', url: original });
+    for (const mistyped of [link.replace(/8$/, '9'), short.replace(/u$/, '8')]) {
+      expect(inspectShortUrl(mistyped, undefined, now)).toEqual({
+        status: 'invalid',
+        reason: 'INVALID_CODE_FORMAT',
+      });
+    }
+  });
   it('compares normalized query order but rejects duplicate identity fields and other hosts', () => {
     expect(
       inspectShortUrl(
