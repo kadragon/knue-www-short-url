@@ -9,7 +9,7 @@
 - 본 프로젝트는 **KNUE(한국교원대학교) 공식 홈페이지의 공지사항·게시글 등 긴 URL을 짧고 관리하기 쉽게 변환**하는 웹 유틸리티입니다.
 - [Sqids](https://github.com/sqids/sqids-javascript) 라이브러리를 활용하여, 게시글 번호 등 주요 파라미터를 안전하게 인코딩/디코딩합니다.
 - 데이터베이스 등 별도의 서버 없이 **클라이언트에서 즉시 인코딩/디코딩 및 리다이렉트**가 가능합니다.
-- 현재는 API 서버처럼 동작하며, URL 파라미터에 따라 JSON 응답을 반환하거나 특정 조건에서 리다이렉트를 수행합니다.
+- API 서버가 아닌 정적 웹 페이지이며, URL 파라미터에 따라 브라우저에서 단축 URL과 QR 코드를 표시하거나 원본 게시글로 이동합니다.
 
 ---
 
@@ -49,16 +49,41 @@
 ├── src/
 │   ├── app.ts                 # 클라이언트 애플리케이션 진입점
 │   ├── urlEncoder.ts          # 핵심 인코딩/디코딩 로직 (Sqids 기반)
+│   ├── validators.ts          # 입력값 해석 및 유효성 검사
+│   ├── inspectionBatch.ts     # 배포 전 링크 일괄 검사 처리
+│   ├── uiHandlers.ts          # 클립보드 복사, QR 코드, 검사 화면 처리
+│   ├── analytics.ts           # 리다이렉트 접속 통계 전송 (Umami)
+│   ├── i18n.ts                # 한국어/영어 전환 및 메시지 조회
+│   ├── errorLogger.ts         # 오류 로그 출력
+│   ├── constants.ts           # 메시지, 검증 기준 등 공통 상수
 │   ├── knueSites.ts           # KNUE 사이트 매핑 (32개 서브도메인)
 │   └── styles/                # CSS 파일들
 │       └── main.css           # 메인 스타일시트
 ├── test/
 │   ├── index.test.ts          # 핵심 인코딩/디코딩 로직 테스트
-│   └── main.test.ts           # 클라이언트 애플리케이션 로직 테스트
+│   ├── main.test.ts           # 입력값 검사 및 애플리케이션 로직 테스트
+│   ├── inspection.test.ts     # 링크 검사 로직 테스트
+│   ├── inspection-ui.test.ts  # 링크 검사 화면 테스트
+│   ├── analytics.test.ts      # 접속 통계 전송 테스트
+│   ├── i18n.test.ts           # 언어 전환 테스트
+│   ├── errorLogger.test.ts    # 오류 로그 테스트
+│   ├── security-meta.test.ts  # 보안 메타 태그 테스트
+│   └── seo.test.ts            # SEO 메타 태그 테스트
+├── public/                    # 정적 파일 (OG 이미지)
+├── docs/                      # 구조·규칙·기능 명세 문서
+├── .github/                   # CI 워크플로 및 Dependabot 설정
 ├── index.html                 # 메인 HTML (보안 헤더 포함)
 ├── package.json               # 프로젝트 의존성 및 스크립트
+├── bun.lock                   # 의존성 잠금 파일
 ├── vite.config.ts             # Vite 빌드 및 Vitest 테스트 설정
-├── CLAUDE.md                  # Claude Code 작업 가이드
+├── tsconfig.json              # TypeScript 설정
+├── eslint.config.js           # ESLint 설정
+├── .prettierrc.json           # Prettier 설정
+├── lefthook.yml               # 커밋 전 검사 설정
+├── tasks.md                   # 작업 진행·완료 기록
+├── CHANGELOG.md               # 변경 이력
+├── AGENTS.md                  # AI 에이전트 작업 가이드
+├── CLAUDE.md                  # Claude Code 작업 가이드 (AGENTS.md 참조)
 └── README.md                  # 프로젝트 설명 (현재 파일)
 ```
 
