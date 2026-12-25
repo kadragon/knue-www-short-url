@@ -63,11 +63,12 @@ function render(loadedAt: number): void {
    * MODE 1: Decode Mode
    * Format: ?<code> (for example, ?XyZ123).
    * Action: decode the short code to the original URL and redirect.
+   *
+   * Only the first query segment is read. Other services append parameters to
+   * shared links (for example, ?XyZ123&fbclid=...), and those are ignored.
    */
-  if (search && !search.includes('=')) {
-    // Remove '?' from the URL and trim whitespace.
-    const code = search.substring(1).trim();
-
+  const code = search.substring(1).split('&')[0].trim();
+  if (code && !code.includes('=')) {
     // Validate code length and format through validators.ts.
     const validation = validateDecodeCode(code);
     if (!validation.valid) {

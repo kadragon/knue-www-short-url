@@ -60,6 +60,15 @@
   여러 수신자에게 공유되므로, 열람자의 로컬 타임존으로 경계를 계산하면
   같은 코드가 사람마다 다른 날짜에 만료된 것처럼 보이게 된다.
 
+- **AC-7**: 단축 링크 뒤에 붙은 파라미터는 무시
+  ```gherkin
+  GIVEN 외부 서비스가 파라미터를 붙인 주소 "?<code>&fbclid=..."
+  WHEN 페이지를 열면
+  THEN "?<code>"와 같은 원본 URL로 이동하고, 접속 통계에는 code만 전송
+  ```
+  쿼리의 첫 구간(`&` 앞)이 비어 있지 않고 `=`가 없으면 단축 코드로 처리한다.
+  `site=...`로 시작하는 인코딩 쿼리와 `inspect=1`은 해당하지 않는다.
+
 ---
 
 ## Examples (Tabular)
@@ -119,13 +128,13 @@ function decodeURL(code: string)
 
 ## Acceptance / DoD
 
-- [x] AC-1~5 구현
+- [x] AC-1~7 구현
 - [x] 모든 테스트 통과
 - [x] 100% 라인 커버리지
 - [x] 원본 파라미터 왕복 검증
 - [x] 보안: URL 도메인 검증 (app.ts 포함)
 
-**Test Files**: `test/index.test.ts` — decodeURL 테스트
+**Test Files**: `test/index.test.ts` — decodeURL 테스트, `test/main.test.ts` — 라우팅(AC-7)·도메인 검증 테스트
 
 ---
 
@@ -133,7 +142,9 @@ function decodeURL(code: string)
 
 **Trace-To**:
 - `test/index.test.ts`
+- `test/main.test.ts`
 - `src/urlEncoder.ts:decodeURL()`
+- `src/app.ts:render()`
 
 ## Local bulk inspection
 

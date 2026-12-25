@@ -240,6 +240,30 @@ describe('main.ts Logic', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    it.each(['fbclid=IwAR0abc', 'utm_source=x', 'utm_source=x&utm_medium=y'])(
+      'should redirect and track only the code when %s is added to the link',
+      (extra) => {
+        window.location.search = `?${CODE}&${extra}`;
+
+        runOnload();
+
+        expect(window.location.href).toBe(ORIGINAL);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+        expect(body.payload).toMatchObject({ url: `/?${CODE}`, data: { code: CODE } });
+      }
+    );
+
+    it('should report an invalid code, not missing parameters, when a parameter is added', () => {
+      window.location.search = '?invalidCode&fbclid=IwAR0abc';
+
+      runOnload();
+
+      expect(window.alert).toHaveBeenCalledWith('잘못된 코드입니다.');
+      expect(window.location.href).toBe('/');
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
     it('should show an alert and redirect to home on failed decode, surfacing the decode error', () => {
       window.location.search = '?invalidCode';
 
