@@ -482,7 +482,8 @@ describe('main.ts Logic', () => {
       const resultDiv = document.getElementById('result');
       const link = resultDiv?.querySelector('a') as HTMLElement;
 
-      link.click();
+      // The click copies the link instead of following it.
+      expect(link.dispatchEvent(new MouseEvent('click', { cancelable: true }))).toBe(false);
 
       expect(mockClipboard.writeText).toHaveBeenCalledWith(SHORT_URL);
       await flushPromises();

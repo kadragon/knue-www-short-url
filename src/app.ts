@@ -180,7 +180,6 @@ function wireLocaleToggle(loadedAt: number): void {
     return;
   }
 
-  localeToggle.textContent = t('LOCALE_TOGGLE');
   localeToggle.addEventListener('click', () => {
     setLocale(getLocale() === 'ko' ? 'en' : 'ko');
     render(loadedAt);
