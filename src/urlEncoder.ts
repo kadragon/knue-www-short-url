@@ -2,7 +2,7 @@ import Sqids from 'sqids';
 import { siteMap, siteMapReverse } from './knueSites';
 import { getLocale, t } from './i18n';
 import { parseInspectionUrl, matchesExpectedUrl, type EncodeRequest } from './validators';
-import { ERROR_MESSAGES } from './constants';
+import { ERROR_MESSAGES, VALIDATION } from './constants';
 
 /**
  * Sqids instance configured to optimize generated short codes.
@@ -129,6 +129,7 @@ type DecodeResult = { url: string; error?: undefined } | { error: string; url?: 
 /**
  * Decodes a short code string to its original KNUE URL.
  *
+ * A code longer than `VALIDATION.MAX_CODE_LENGTH` is rejected without decoding.
  * Only codes with four elements (legacy, no expiry) or five elements (with
  * expiry) are valid. Other lengths are treated as format errors. Five-element
  * codes remain valid through KST midnight on the encoded expiry day and expire
@@ -158,6 +159,7 @@ type DecodeResult = { url: string; error?: undefined } | { error: string; url?: 
  * @security Returned URLs are always restricted to the https://www.knue.ac.kr/ domain.
  */
 export function decodeURL(code: string, now: number = Date.now()): DecodeResult {
+  if (code.length > VALIDATION.MAX_CODE_LENGTH) return { error: t('INVALID_CODE_LENGTH') };
   const result = decodeDetails(code, now);
   if (result.expired) return { error: t('EXPIRED_CODE') };
   if (result.reason) return { error: t(result.reason) };

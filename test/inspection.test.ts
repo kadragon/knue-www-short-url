@@ -85,6 +85,14 @@ describe('short URL inspection', () => {
   ])('rejects malformed input %s', (input) => {
     expect(inspectShortUrl(input.replace('CODE', code), undefined, now).status).toBe('invalid');
   });
+  it.each([
+    [50, 'INVALID_CODE_FORMAT'],
+    [51, 'INSPECT_URL_ERROR'],
+  ])('reports a %i-character code of no valid shape as %s', (length, reason) => {
+    expect(
+      inspectShortUrl(`https://www.knue.ac.kr/s/?${'a'.repeat(length)}`, undefined, now)
+    ).toEqual({ status: 'invalid', reason });
+  });
   it('rejects invalid code shapes and unknown expired sites before labeling expiry', () => {
     const sqids = new Sqids({
       alphabet: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~',

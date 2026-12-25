@@ -1,22 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
-import { validateDecodeCode, parseEncodeQuery, parseRoute } from '../src/validators';
+import { parseEncodeQuery, parseRoute } from '../src/validators';
 import { setLocale } from '../src/i18n';
 
 // Validator Unit Tests
 describe('Validators Module', () => {
-  describe('validateDecodeCode', () => {
-    it('should reject code exceeding max length', () => {
-      expect(validateDecodeCode('a'.repeat(51))).toEqual({
-        valid: false,
-        error: '오류: 코드 길이가 너무 깁니다.',
-      });
-    });
-
-    it.each(['validCode123', 'a'.repeat(50)])('should accept %s', (code) => {
-      expect(validateDecodeCode(code)).toEqual({ valid: true });
-    });
-  });
-
   describe('parseRoute', () => {
     it.each([
       ['', { mode: 'default' }],
@@ -275,6 +262,17 @@ describe('main.ts Logic', () => {
       // generic invalid-address message.
       expect(window.alert).toHaveBeenCalledWith('잘못된 코드입니다.');
       expect(window.location.href).toBe('/');
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('should report a code over the length limit before any other decode error', () => {
+      window.location.pathname = '/s/';
+      window.location.search = `?${'a'.repeat(51)}`;
+
+      runOnload();
+
+      expect(window.alert).toHaveBeenCalledExactlyOnceWith('오류: 코드 길이가 너무 깁니다.');
+      expect(window.location.href).toBe('/s/');
       expect(fetch).not.toHaveBeenCalled();
     });
 

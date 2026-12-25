@@ -21,6 +21,7 @@ Anything the linter/formatter already enforces is not repeated here (ESLint reco
 ## Validation
 
 - Validate external/user input at the boundary via `validators.ts` functions, then trust it. Do not re-validate deep in business logic.
+- Pass a short code to `decodeURL` unchecked. It checks length, format, site and expiry, and returns either a URL or an error message.
 - Decide the page mode only in `parseRoute`. `render()` reads its result and does not look at the query string itself.
 - Read encode-mode parameters only through `parseEncodeQuery`. `encodeURL` takes the `EncodeRequest` it returns and does not check the numbers again.
 

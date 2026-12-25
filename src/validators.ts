@@ -3,26 +3,6 @@
 import { VALIDATION } from './constants';
 import { t } from './i18n';
 
-type ValidationResult = { valid: true } | { valid: false; error: string };
-
-/**
- * Validates the length of a code. `decodeURL` rejects a code of the wrong shape.
- *
- * @param code - Code from `parseRoute` or a short URL.
- * @returns Validation result object.
- *
- * @example
- * validateDecodeCode('abc123');      // { valid: true }
- * validateDecodeCode('a'.repeat(51)); // { valid: false, error: 'Error: Code is too long.' }
- */
-export function validateDecodeCode(code: string): ValidationResult {
-  if (code.length > VALIDATION.MAX_CODE_LENGTH) {
-    return { valid: false, error: t('INVALID_CODE_LENGTH') };
-  }
-
-  return { valid: true };
-}
-
 /** An encode-mode request whose values are parsed and within their valid ranges. */
 export interface EncodeRequest {
   site: string;
@@ -138,7 +118,9 @@ export function parseInspectionUrl(input: string): string | undefined {
   const trimmed = input.trim();
   if (!trimmed.startsWith(`${VALIDATION.SHORT_URL_BASE}?`)) return undefined;
   const code = trimmed.slice(VALIDATION.SHORT_URL_BASE.length + 1);
-  return validateDecodeCode(code).valid && /^[a-zA-Z0-9._~-]+$/.test(code) ? code : undefined;
+  return code.length <= VALIDATION.MAX_CODE_LENGTH && /^[a-zA-Z0-9._~-]+$/.test(code)
+    ? code
+    : undefined;
 }
 
 /** Compare complete URLs, ignoring query ordering only. */

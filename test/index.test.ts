@@ -116,6 +116,13 @@ describe('URL Encoding/Decoding', () => {
     expect(result.error).toBeDefined();
     expect(result.url).toBeUndefined();
   });
+
+  it.each([
+    [50, '잘못된 코드입니다.'],
+    [51, '오류: 코드 길이가 너무 깁니다.'],
+  ])('should report a %i-character code of no valid shape as %s', (length, error) => {
+    expect(decodeURL('a'.repeat(length))).toEqual({ error });
+  });
 });
 
 describe('URL Expiry Encoding/Decoding', () => {
