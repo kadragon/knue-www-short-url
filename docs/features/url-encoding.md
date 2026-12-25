@@ -29,9 +29,9 @@
 
 - **AC-3**: 숫자가 아닌 파라미터 값이면 오류 반환
   ```gherkin
-  GIVEN key = "abc" (문자)
-  WHEN encodeURL() 호출
-  THEN {error: "key, bbsNo, nttNo는 반드시 숫자여야 합니다."} 반환
+  GIVEN 쿼리의 key = "abc" (문자)
+  WHEN parseEncodeQuery() 호출
+  THEN {valid: false, error: "오류: 필수 파라미터가 누락되었거나 잘못되었습니다."} 반환, encodeURL()은 호출되지 않음
   ```
 
 - **AC-4**: 같은 입력은 항상 같은 코드를 생성 (결정적)
@@ -53,6 +53,7 @@
   여러 수신자에게 공유되므로 날짜 경계가 모든 수신자에게 동일해야 한다.
   화면에서는 `app.ts`가 페이지를 연 시각을 `now`로 넘긴다. KST 자정이 지난 뒤
   언어를 바꿔도 코드, QR 코드, 만료일은 그대로이고 문구만 바뀐다.
+  만료일 문구의 날짜는 `formatKstEpochDay()`가 KST 기준으로 만든다.
 
 ---
 
@@ -62,7 +63,7 @@
 |------|------|-----|-------|-------|---|---|
 | Valid encode | www | 12345 | 678 | 9012 | {code: "..."} | 모든 파라미터 정수 |
 | Invalid site | invalid | 123 | 456 | 789 | {error: "..."} | siteMap에 없는 사이트 (`constructor` 등 상속 속성명 포함) |
-| Non-numeric | www | abc | 456 | 789 | {error: "..."} | key가 문자 |
+| Non-numeric | www | abc | 456 | 789 | {error: "..."} | key가 문자 (`parseEncodeQuery`에서 거부) |
 | Edge case | www | 0 | 0 | 0 | {code: "..."} | 최소값 |
 | Large numbers | www | 999999999 | 999999999 | 999999999 | {code: "..."} | 큰 수 |
 
@@ -98,7 +99,6 @@ function encodeURL(
 
 **Errors**:
 - `"지원하지 않는 사이트입니다: {site}"` - 유효하지 않은 사이트
-- `"key, bbsNo, nttNo는 반드시 숫자여야 합니다."` - 숫자 파라미터 검증 실패
 - `"오류: 필수 파라미터가 누락되었거나 잘못되었습니다."` - 쿼리의 `key`/`bbsNo`/`nttNo`가 없거나 정수 형식이 아님. `12abc`, `3.5`는 잘라내지 않고 거부 (validators.ts의 `parseEncodeQuery`에서 검증)
 - `"오류: 파라미터 값이 유효 범위를 벗어났습니다."` - `key`/`bbsNo`/`nttNo`가 0~999999999 범위를 벗어난 정수 (validators.ts의 `parseEncodeQuery`에서 검증)
 - `"오류: 유효기간은 1일에서 3650일 사이여야 합니다."` - `expDays`가 1~3650 범위를 벗어남 (validators.ts의 `parseEncodeQuery`에서 검증)

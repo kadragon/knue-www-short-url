@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
-import { validateDecodeCode, parseEncodeQuery, isValidNumber } from '../src/validators';
+import { validateDecodeCode, parseEncodeQuery } from '../src/validators';
 import { setLocale } from '../src/i18n';
 
 // Validator Unit Tests
@@ -135,56 +135,20 @@ describe('Validators Module', () => {
       expect(parse({ key: '-1', expDays: 'foo' })).toEqual({ valid: false, error: RANGE });
     });
   });
-
-  describe('isValidNumber', () => {
-    it('should return true for valid numbers', () => {
-      expect(isValidNumber(123)).toBe(true);
-      expect(isValidNumber(0)).toBe(true);
-      expect(isValidNumber(-1)).toBe(true);
-      expect(isValidNumber(3.14)).toBe(true);
-    });
-
-    it('should return false for NaN', () => {
-      expect(isValidNumber(NaN)).toBe(false);
-    });
-
-    it('should return false for Infinity', () => {
-      expect(isValidNumber(Infinity)).toBe(false);
-      expect(isValidNumber(-Infinity)).toBe(false);
-    });
-
-    it('should return false for non-numbers', () => {
-      expect(isValidNumber('123')).toBe(false);
-      expect(isValidNumber(null)).toBe(false);
-      expect(isValidNumber(undefined)).toBe(false);
-      expect(isValidNumber({})).toBe(false);
-    });
-  });
 });
 
-// Mock dependencies
-vi.mock('../src/urlEncoder', async (importOriginal) => {
-  // `kstEpochDayToDate` is pure (no DOM/network side effects), so keep the
-  // real implementation; only encodeURL/decodeURL need per-test mocking.
-  const actual = await importOriginal<typeof import('../src/urlEncoder')>();
-  return {
-    ...actual,
-    encodeURL: vi.fn(),
-    decodeURL: vi.fn(),
-  };
-});
+// The real encoder runs behind the spies. Force a result only where no real code
+// can produce it, such as a URL outside the KNUE domain.
+vi.mock('../src/urlEncoder', { spy: true });
 vi.mock('qrcode', () => ({
   default: {
     toCanvas: vi.fn(),
   },
 }));
 
-// Import the mocked functions
 import { encodeURL, decodeURL } from '../src/urlEncoder';
 import QRCode from 'qrcode';
 
-// Type the mocked functions
-const mockedEncodeURL = vi.mocked(encodeURL);
 const mockedDecodeURL = vi.mocked(decodeURL);
 const mockedQRCodeToCanvas = vi.mocked(QRCode.toCanvas);
 
@@ -203,13 +167,19 @@ const runOnload = (): void => {
   handler.call(window, new Event('load'));
 };
 
+// The code for this query is pinned in test/index.test.ts.
+const QUERY = '?site=www&key=1&bbsNo=2&nttNo=3';
+const CODE = '2XG-DpMu';
+const SHORT_URL = `https://knue.url.kr/?${CODE}`;
+const ORIGINAL = 'https://www.knue.ac.kr/www/selectBbsNttView.do?key=1&bbsNo=2&nttNo=3';
+
 describe('main.ts Logic', () => {
   let originalLocation: Location;
   let originalAlert: typeof window.alert;
 
   beforeEach(() => {
-    // Reset mocks and DOM before each test
-    vi.clearAllMocks();
+    // Reset mocks and DOM before each test (spies go back to the real encoder)
+    vi.resetAllMocks();
 
     // Mock window.location and alert
     originalLocation = window.location;
@@ -248,6 +218,10 @@ describe('main.ts Logic', () => {
     `;
   });
 
+  afterEach(() => {
+    vi.useRealTimers(); // undo setSystemTime
+  });
+
   afterAll(() => {
     // Restore original window properties
     Object.defineProperty(window, 'location', { value: originalLocation });
@@ -257,26 +231,23 @@ describe('main.ts Logic', () => {
 
   describe('Decode Mode', () => {
     it('should redirect to the decoded URL on successful decode', () => {
-      window.location.search = '?validCode';
-      mockedDecodeURL.mockReturnValue({ url: 'https://www.knue.ac.kr/decoded' });
+      window.location.search = `?${CODE}`;
 
       runOnload();
 
-      expect(mockedDecodeURL).toHaveBeenCalledWith('validCode');
-      expect(window.location.href).toBe('https://www.knue.ac.kr/decoded');
+      expect(window.location.href).toBe(ORIGINAL);
       // Analytics ping fires once for a successful (KNUE-valid) decode.
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
     it('should show an alert and redirect to home on failed decode, surfacing the decode error', () => {
       window.location.search = '?invalidCode';
-      mockedDecodeURL.mockReturnValue({ error: 'Invalid code' });
 
       runOnload();
 
-      // decodeResult.error is surfaced verbatim (e.g. so an expired code
-      // shows the expiry message rather than the generic invalid-code one).
-      expect(window.alert).toHaveBeenCalledWith('Invalid code');
+      // decodeResult.error is surfaced verbatim rather than replaced by the
+      // generic invalid-address message.
+      expect(window.alert).toHaveBeenCalledWith('잘못된 코드입니다.');
       expect(window.location.href).toBe('/');
       expect(fetch).not.toHaveBeenCalled();
     });
@@ -308,7 +279,6 @@ describe('main.ts Logic', () => {
       // Deployed under `/s/`: a failed decode must stay inside the app.
       window.location.pathname = '/s/';
       window.location.search = '?invalidCode';
-      mockedDecodeURL.mockReturnValue({ error: 'Invalid code' });
 
       runOnload();
 
@@ -317,8 +287,8 @@ describe('main.ts Logic', () => {
     });
 
     it('should alert the expiry message and skip trackRedirect for an expired code', () => {
-      window.location.search = '?expiredCode';
-      mockedDecodeURL.mockReturnValue({ error: '만료된 코드입니다.' });
+      const { code } = encodeURL({ site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 1 }, 0);
+      window.location.search = `?${code}`;
 
       runOnload();
 
@@ -330,8 +300,7 @@ describe('main.ts Logic', () => {
 
   describe('Encode Mode', () => {
     it('should display the shortened URL and QR code on successful encode', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       runOnload();
       await flushPromises(); // wait for the lazily imported qrcode module
@@ -340,19 +309,14 @@ describe('main.ts Logic', () => {
       const link = resultDiv?.querySelector('a');
       const copyInfoDiv = document.getElementById('copy-info');
       const qrCanvas = document.getElementById('qrCanvas');
-      const expectedUrl = 'https://knue.url.kr/?shortCode';
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith(
-        { site: 'www', key: 1, bbsNo: 2, nttNo: 3 },
-        expect.any(Number)
-      );
       expect(link).not.toBeNull();
-      expect(link?.href).toBe(expectedUrl);
-      expect(link?.textContent).toBe('knue.url.kr/?shortCode'); // Protocol removed for display
+      expect(link?.href).toBe(SHORT_URL);
+      expect(link?.textContent).toBe(`knue.url.kr/?${CODE}`); // Protocol removed for display
       expect(copyInfoDiv?.textContent).toBe('(주소를 클릭하면 클립보드에 복사됩니다.)');
       expect(QRCode.toCanvas).toHaveBeenCalledWith(
         qrCanvas,
-        expectedUrl,
+        SHORT_URL,
         expect.any(Object),
         expect.any(Function)
       );
@@ -360,12 +324,11 @@ describe('main.ts Logic', () => {
 
     it('should display an error message on failed encode', () => {
       window.location.search = '?site=invalid&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ error: 'Invalid site' });
 
       runOnload();
 
       const resultDiv = document.getElementById('result');
-      expect(resultDiv?.innerText).toBe('오류: Invalid site');
+      expect(resultDiv?.innerText).toBe('오류: 지원하지 않는 사이트입니다: invalid');
       expect(QRCode.toCanvas).not.toHaveBeenCalled();
     });
 
@@ -389,37 +352,22 @@ describe('main.ts Logic', () => {
       expect(QRCode.toCanvas).not.toHaveBeenCalled();
     });
 
-    it('should render the expiry date under the short URL when expDays is set', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=30';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode', expiryEpochDay: 20500 });
+    it.each([
+      ['ko', '유효기간:', [2026, 6, 15]],
+      ['en', 'Expires on:', [6, 15, 2026]],
+    ] as const)('shows the %s expiry date, 30 KST days ahead', async (locale, prefix, date) => {
+      setLocale(locale);
+      window.location.search = `${QUERY}&expDays=30`;
+      vi.setSystemTime(new Date('2026-05-16T00:30:00+09:00'));
 
       runOnload();
       await flushPromises();
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith(
-        { site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 30 },
-        expect.any(Number)
-      );
-
-      const resultDiv = document.getElementById('result');
-      expect(resultDiv?.textContent).toContain('유효기간:');
-    });
-
-    it('renders the expiry date from the encoded expiryEpochDay rather than recomputing it from a fresh clock read', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=30';
-      // KST epoch day for 2026-06-15 (see src/urlEncoder.ts `toKstEpochDay`).
-      const expiryEpochDay = Math.floor(Date.UTC(2026, 5, 15) / 86_400_000);
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode', expiryEpochDay });
-
-      runOnload();
-      await flushPromises();
-
-      // The label names 2026-06-15 in Asia/Seoul, independent of the machine's
-      // local clock/timezone. Compare the date parts only: the ko separators
-      // come from ICU data and differ between Node versions.
+      // Compare the date parts only: the ko separators come from ICU data and
+      // differ between Node versions.
       const label = document.getElementById('result')?.lastElementChild?.textContent;
-      expect(label).toContain('유효기간:');
-      expect(label?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
+      expect(label).toContain(prefix);
+      expect(label?.match(/\d+/g)?.map(Number)).toEqual(date);
     });
 
     it('should display an error when expDays is out of the valid range', () => {
@@ -439,7 +387,7 @@ describe('main.ts Logic', () => {
 
       const resultDiv = document.getElementById('result');
       expect(resultDiv?.innerText).toBe('오류: 유효기간은 1일에서 3650일 사이여야 합니다.');
-      expect(mockedEncodeURL).not.toHaveBeenCalled();
+      expect(encodeURL).not.toHaveBeenCalled();
       expect(QRCode.toCanvas).not.toHaveBeenCalled();
     });
 
@@ -460,21 +408,20 @@ describe('main.ts Logic', () => {
       runOnload();
 
       expect(document.getElementById('result')?.innerText).toContain(message);
-      expect(mockedEncodeURL).not.toHaveBeenCalled();
+      expect(encodeURL).not.toHaveBeenCalled();
     });
 
     it.each(['key=12abc&bbsNo=2&nttNo=3', 'key=1&bbsNo=3.5&nttNo=3', 'key=1&bbsNo=2&nttNo=3x'])(
       'should show an error and issue no link for the malformed query %s',
       (query) => {
         window.location.search = `?site=www&${query}`;
-        mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
 
         runOnload();
 
         const resultDiv = document.getElementById('result');
         expect(resultDiv?.innerText).toBe('오류: 필수 파라미터가 누락되었거나 잘못되었습니다.');
         expect(resultDiv?.querySelector('a')).toBeNull();
-        expect(mockedEncodeURL).not.toHaveBeenCalled();
+        expect(encodeURL).not.toHaveBeenCalled();
         expect(QRCode.toCanvas).not.toHaveBeenCalled();
       }
     );
@@ -482,19 +429,17 @@ describe('main.ts Logic', () => {
     it('should encode the trimmed, last value of each repeated parameter', () => {
       window.location.search =
         '?site=grad&site=%20www%20&key=9&key=%201%20&bbsNo=2&nttNo=3&expDays=5&expDays=%2030%20';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      const now = Date.parse('2026-05-16T12:00:00+09:00');
+      vi.setSystemTime(now);
+      const { code } = encodeURL({ site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 30 }, now);
 
       runOnload();
 
-      expect(mockedEncodeURL).toHaveBeenCalledWith(
-        { site: 'www', key: 1, bbsNo: 2, nttNo: 3, expDays: 30 },
-        expect.any(Number)
-      );
+      expect(document.querySelector('a')?.href).toBe(`https://knue.url.kr/?${code}`);
     });
 
     it('should copy to clipboard on successful clipboard write', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       const mockClipboard = {
         writeText: vi.fn().mockResolvedValue(undefined),
@@ -508,18 +453,16 @@ describe('main.ts Logic', () => {
 
       const resultDiv = document.getElementById('result');
       const link = resultDiv?.querySelector('a') as HTMLElement;
-      const expectedUrl = 'https://knue.url.kr/?shortCode';
 
       link.click();
 
-      expect(mockClipboard.writeText).toHaveBeenCalledWith(expectedUrl);
+      expect(mockClipboard.writeText).toHaveBeenCalledWith(SHORT_URL);
       await flushPromises();
       expect(window.alert).toHaveBeenCalledExactlyOnceWith('클립보드에 복사되었습니다.');
     });
 
     it('should alert and log a clipboard write failure', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       const mockClipboard = {
         writeText: vi.fn().mockRejectedValue(new Error('Clipboard failed')),
@@ -550,8 +493,7 @@ describe('main.ts Logic', () => {
     });
 
     it('should show alert when clipboard is not available', () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       Object.defineProperty(navigator, 'clipboard', {
         value: undefined,
@@ -571,8 +513,7 @@ describe('main.ts Logic', () => {
     });
 
     it('should handle QR code generation error', async () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       mockedQRCodeToCanvas.mockImplementation((_canvas, _url, _options, callback) => {
         callback(new Error('QR code generation failed'));
@@ -621,13 +562,12 @@ describe('main.ts Logic', () => {
 
     it('should show the English encode error message in en locale', () => {
       setLocale('en');
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ error: 'Invalid site' });
+      window.location.search = '?site=invalid&key=1&bbsNo=2&nttNo=3';
 
       runOnload();
 
       const resultDiv = document.getElementById('result');
-      expect(resultDiv?.innerText).toBe('Error: Invalid site');
+      expect(resultDiv?.innerText).toBe('Error: Unsupported site: invalid');
     });
 
     it('should flip visible strings ko -> en -> ko when the locale toggle is clicked', () => {
@@ -652,8 +592,7 @@ describe('main.ts Logic', () => {
     });
 
     it('should not accumulate duplicate links when toggling locale in encode mode', () => {
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3';
-      mockedEncodeURL.mockReturnValue({ code: 'shortCode' });
+      window.location.search = QUERY;
 
       runOnload();
 
@@ -670,35 +609,26 @@ describe('main.ts Logic', () => {
     });
 
     it('should keep the same link, QR code and expiry date when toggling locale after KST midnight', async () => {
-      const actual = await vi.importActual<typeof import('../src/urlEncoder')>('../src/urlEncoder');
-      mockedEncodeURL.mockImplementation(actual.encodeURL);
-      mockedQRCodeToCanvas.mockReset(); // drop the failing QR mock left by an earlier test
-      window.location.search = '?site=www&key=1&bbsNo=2&nttNo=3&expDays=1';
+      window.location.search = `${QUERY}&expDays=1`;
       const resultDiv = document.getElementById('result');
       const toggle = document.getElementById('locale-toggle') as HTMLButtonElement;
       const expiryLabel = () => resultDiv?.lastElementChild?.textContent;
 
-      vi.useFakeTimers({ toFake: ['Date'] });
-      try {
-        vi.setSystemTime(new Date('2026-06-14T23:59:00+09:00'));
-        runOnload();
-        await flushPromises();
-        const href = resultDiv?.querySelector('a')?.href;
-        expect(expiryLabel()).toContain('유효기간:');
-        expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
+      vi.setSystemTime(new Date('2026-06-14T23:59:00+09:00'));
+      runOnload();
+      await flushPromises();
+      const href = resultDiv?.querySelector('a')?.href;
+      expect(expiryLabel()).toContain('유효기간:');
+      expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([2026, 6, 15]);
 
-        vi.setSystemTime(new Date('2026-06-15T00:01:00+09:00'));
-        toggle.click();
-        await flushPromises();
+      vi.setSystemTime(new Date('2026-06-15T00:01:00+09:00'));
+      toggle.click();
+      await flushPromises();
 
-        expect(resultDiv?.querySelector('a')?.href).toBe(href);
-        expect(mockedQRCodeToCanvas.mock.calls.map(([, url]) => url)).toEqual([href, href]);
-        expect(expiryLabel()).toContain('Expires on:');
-        expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([6, 15, 2026]);
-      } finally {
-        vi.useRealTimers();
-        mockedEncodeURL.mockReset();
-      }
+      expect(resultDiv?.querySelector('a')?.href).toBe(href);
+      expect(mockedQRCodeToCanvas.mock.calls.map(([, url]) => url)).toEqual([href, href]);
+      expect(expiryLabel()).toContain('Expires on:');
+      expect(expiryLabel()?.match(/\d+/g)?.map(Number)).toEqual([6, 15, 2026]);
     });
   });
 });

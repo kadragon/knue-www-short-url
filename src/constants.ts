@@ -77,10 +77,6 @@ export const ERROR_MESSAGES = {
     ko: (site: string) => `지원하지 않는 사이트입니다: ${site}`,
     en: (site: string) => `Unsupported site: ${site}`,
   },
-  INVALID_NUMERIC_PARAMS: {
-    ko: 'key, bbsNo, nttNo는 반드시 숫자여야 합니다.',
-    en: 'key, bbsNo, nttNo must be numbers.',
-  },
   INVALID_EXPIRY_RANGE: {
     ko: '오류: 유효기간은 1일에서 3650일 사이여야 합니다.',
     en: 'Error: Expiry must be between 1 and 3650 days.',
