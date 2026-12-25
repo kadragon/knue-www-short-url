@@ -1,8 +1,8 @@
 import Sqids from 'sqids';
 import { siteMap, siteMapReverse } from './knueSites';
-import { getLocale, t } from './i18n';
+import { getLocale, t, type MessageKey } from './i18n';
 import { parseInspectionUrl, matchesExpectedUrl, type EncodeRequest } from './validators';
-import { ERROR_MESSAGES, VALIDATION } from './constants';
+import { VALIDATION } from './constants';
 
 /**
  * Sqids instance configured to optimize generated short codes.
@@ -168,7 +168,7 @@ export function decodeURL(code: string, now: number = Date.now()): DecodeResult 
 
 /** Either a restored URL or the reason there is none. Both kinds can be expired. */
 type DecodeDetails = { expired: boolean } & (
-  { url: string; reason?: undefined } | { reason: keyof typeof ERROR_MESSAGES; url?: undefined }
+  { url: string; reason?: undefined } | { reason: MessageKey; url?: undefined }
 );
 
 function decodeDetails(code: string, now: number): DecodeDetails {
@@ -199,7 +199,7 @@ function decodeDetails(code: string, now: number): DecodeDetails {
 export interface InspectionResult {
   status: 'valid' | 'expired' | 'invalid' | 'mismatch';
   url?: string;
-  reason: keyof typeof ERROR_MESSAGES;
+  reason: MessageKey;
 }
 
 /** Restore and compare a link locally without navigation or network effects. */

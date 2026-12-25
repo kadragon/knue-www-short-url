@@ -14,9 +14,9 @@ Serverless client-side SPA. `index.html` loads `src/app.ts`; Vite bundles to `di
 | `urlEncoder.ts` | Sqids encode/decode core: `encodeURL` / `decodeURL` / `inspectShortUrl` | `knueSites`, `validators`, `i18n`, `constants`, `sqids` |
 | `validators.ts` | Pure input parsing and validation (page mode / encode query / inspection URL) | `constants`, `i18n` |
 | `inspectionBatch.ts` | Batch inspection text in, rows and problem-row text out | `urlEncoder`, `i18n` |
-| `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation, inspection form) | `inspectionBatch`, `constants`, `errorLogger`, `i18n`, `qrcode` |
+| `uiHandlers.ts` | DOM side effects (clipboard copy, QR generation, inspection form) | `inspectionBatch`, `errorLogger`, `i18n`, `qrcode` |
 | `analytics.ts` | Best-effort redirect event to Umami Cloud | `constants`, `errorLogger` |
-| `i18n.ts` | Current locale (detect, store, switch) and message lookup `t()` | `constants` |
+| `i18n.ts` | Current locale (detect, store, switch) and message lookup `t()` with its `MessageKey` type | `constants` |
 | `errorLogger.ts` | Structured `console.error` logging: `logError` | — |
 | `knueSites.ts` | KNUE board site-name ↔ numeric-ID mapping table | — |
 | `constants.ts` | `ERROR_MESSAGES` (`ko`/`en` pairs), `ANALYTICS`, `VALIDATION.KNUE_DOMAIN`, other constants | — |
