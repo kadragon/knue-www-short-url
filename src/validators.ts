@@ -54,7 +54,7 @@ export type Route =
 /**
  * Decides the page mode from the query string. The first match wins:
  *
- * 1. `inspect=1` anywhere -> bulk inspection.
+ * 1. The first `inspect` parameter is `1`, in any position -> bulk inspection.
  * 2. A first segment without `=` (`?XyZ123`) -> decode that code.
  * 3. At least one of `site`, `key`, `bbsNo`, `nttNo` -> encode.
  * 4. Anything else -> the default page.
