@@ -366,6 +366,19 @@ describe('main.ts Logic', () => {
       expect(QRCode.toCanvas).not.toHaveBeenCalled();
     });
 
+    it.each(['site=www', 'key=1', 'bbsNo=2', 'nttNo=3', 'site=www&key=1', 'fbclid=x&site=www'])(
+      'should report missing parameters for the incomplete encode query %s',
+      (query) => {
+        window.location.search = `?${query}`;
+
+        runOnload();
+
+        expect(document.getElementById('result')?.innerText).toBe(
+          '오류: 필수 파라미터가 누락되었거나 잘못되었습니다.'
+        );
+      }
+    );
+
     it('should display an error when parameters are out of valid range', () => {
       window.location.search = '?site=www&key=9999999999&bbsNo=2&nttNo=3';
 
@@ -566,6 +579,22 @@ describe('main.ts Logic', () => {
       const resultDiv = document.getElementById('result');
       expect(resultDiv?.innerText).toBe('KNUE 단축 URL 생성기');
     });
+
+    it.each(['fbclid=IwAR0abc', 'utm_source=x', 'utm_source=x&utm_medium=y'])(
+      'should show the same page as no query when only %s is added',
+      (extra) => {
+        const resultDiv = document.getElementById('result') as HTMLDivElement;
+        window.location.search = '';
+        runOnload();
+        const startPage = { text: resultDiv.innerText, html: resultDiv.innerHTML };
+        expect(resultDiv.querySelector('a')?.getAttribute('href')).toBe('?inspect=1');
+
+        window.location.search = `?${extra}`;
+        runOnload();
+
+        expect({ text: resultDiv.innerText, html: resultDiv.innerHTML }).toEqual(startPage);
+      }
+    );
   });
 
   describe('Locale (i18n)', () => {

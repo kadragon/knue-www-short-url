@@ -1,6 +1,6 @@
 import { encodeURL, decodeURL, formatKstEpochDay } from './urlEncoder';
 import { VALIDATION } from './constants';
-import { validateDecodeCode, parseEncodeQuery } from './validators';
+import { validateDecodeCode, isEncodeQuery, parseEncodeQuery } from './validators';
 import { createCopyClickHandler, handleGenerateQRCode, renderInspection } from './uiHandlers';
 import { logError } from './errorLogger';
 import { t, initLocale, setLocale, getLocale } from './i18n';
@@ -25,7 +25,7 @@ window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => 
  * The application has three modes:
  * 1. Decode mode: ?<code> -> decode the original URL and redirect.
  * 2. Encode mode: ?site=...&key=...&bbsNo=...&nttNo=... -> create a short URL and QR code.
- * 3. Default mode: / -> display the default message.
+ * 3. Default mode: / or only unrelated parameters -> display the default message.
  *
  * Parses URL parameters and routes to the appropriate mode.
  * All inputs are validated through functions in validators.ts.
@@ -103,8 +103,10 @@ function render(loadedAt: number): void {
    * MODE 2: Encode Mode
    * Format: ?site=<site>&key=<key>&bbsNo=<bbsNo>&nttNo=<nttNo>.
    * Action: encode URL parameters into a short code and generate a QR code.
+   *
+   * A query with none of these parameters falls through to the default mode.
    */
-  if (search && search.includes('=')) {
+  if (isEncodeQuery(search)) {
     // Parse and validate the query string through validators.ts.
     const query = parseEncodeQuery(search);
     if (!query.valid) {
@@ -155,7 +157,7 @@ function render(loadedAt: number): void {
 
   /**
    * MODE 3: Default Mode
-   * Format: / (no query string).
+   * Format: / (no query string, or only parameters added by other services).
    * Action: display the default guidance message.
    */
   resultDiv.innerText = t('DEFAULT_MESSAGE');
