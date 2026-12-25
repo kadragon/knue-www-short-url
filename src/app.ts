@@ -1,6 +1,6 @@
 import { encodeURL, decodeURL, formatKstEpochDay } from './urlEncoder';
 import { VALIDATION } from './constants';
-import { validateDecodeCode, parseEncodeQuery, parseRoute } from './validators';
+import { parseEncodeQuery, parseRoute } from './validators';
 import { createCopyClickHandler, handleGenerateQRCode, renderInspection } from './uiHandlers';
 import { logError } from './errorLogger';
 import { t, initLocale, setLocale, getLocale } from './i18n';
@@ -28,7 +28,7 @@ window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => 
  * - Encode mode: ?site=...&key=...&bbsNo=...&nttNo=... -> create a short URL and QR code.
  * - Default mode: / or only unrelated parameters -> display the default message.
  *
- * All inputs are validated through functions in validators.ts.
+ * validators.ts validates encode parameters; `decodeURL` validates short codes.
  *
  * @param loadedAt - Page-load time (epoch ms). Encoding uses it instead of the
  *   current time so a locale toggle after KST midnight redraws the same link.
@@ -68,17 +68,8 @@ function render(loadedAt: number): void {
   if (route.mode === 'decode') {
     const { code } = route;
 
-    // Validate the code length through validators.ts.
-    const validation = validateDecodeCode(code);
-    if (!validation.valid) {
-      alert(validation.error);
-      // Redirect to the app root (current path), not the domain root, so
-      // sub-path deployments like `/s/` keep the user inside the app.
-      window.location.href = window.location.pathname;
-      return;
-    }
-
-    // Decode the code to the original URL through urlEncoder.ts.
+    // Decode the code to the original URL through urlEncoder.ts, which also
+    // rejects a code that is too long, malformed or expired.
     const decodeResult = decodeURL(code);
 
     // Security: validate the decoded URL belongs to the KNUE domain before redirecting.
@@ -92,7 +83,8 @@ function render(loadedAt: number): void {
       // Show the specific decode error (e.g. expired code). A URL outside the
       // KNUE domain has none, so it gets the generic invalid-code message.
       alert(decodeResult.error ?? t('INVALID_CODE'));
-      // See above: stay on the app root for sub-path deployments.
+      // Redirect to the app root (current path), not the domain root, so
+      // sub-path deployments like `/s/` keep the user inside the app.
       window.location.href = window.location.pathname;
     }
     return;

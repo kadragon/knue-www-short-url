@@ -70,6 +70,9 @@ export function initLocale(): void {
   setLocale(detectLocale());
 }
 
+/** Name of a message that `t()` can look up. */
+export type MessageKey = keyof typeof ERROR_MESSAGES;
+
 type MessageEntry = string | ((...args: string[]) => string);
 
 /**
@@ -80,7 +83,7 @@ type MessageEntry = string | ((...args: string[]) => string);
  * t('INVALID_CODE');                    // 'Invalid address.' for the English locale
  * t('UNSUPPORTED_SITE', 'invalid');     // 'Unsupported site: invalid' for English
  */
-export function t(key: keyof typeof ERROR_MESSAGES, ...args: string[]): string {
+export function t(key: MessageKey, ...args: string[]): string {
   const entry = ERROR_MESSAGES[key][currentLocale] as MessageEntry;
   return typeof entry === 'function' ? entry(...args) : entry;
 }

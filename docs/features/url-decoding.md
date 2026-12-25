@@ -99,6 +99,7 @@ function decodeURL(code: string)
 - Failure: `{error: string}` - 한글 오류 메시지
 
 **Errors**:
+- `"오류: 코드 길이가 너무 깁니다."` - 코드가 50자(`VALIDATION.MAX_CODE_LENGTH`)를 넘음. 다른 검사보다 먼저 확인
 - `"잘못된 코드입니다."` - 코드 형식 오류 또는 배열 길이가 4(만료 없음)도 5(만료 포함)도 아님
 - `"존재하지 않는 사이트 코드입니다."` - siteMapReverse 누락
 - `"만료된 코드입니다."` - 5-요소 코드이며 KST 기준 만료일이 지남
@@ -108,6 +109,7 @@ function decodeURL(code: string)
 ## Data & State
 
 **Input Constraints**:
+- code는 최대 50자
 - code는 Sqids.decode() 호출로 배열 변환
 - 배열 길이는 4 ([siteNum, key, bbsNo, nttNo], 만료 없음) 또는 5
   ([siteNum, key, bbsNo, nttNo, expiryEpochDay], 만료 포함)

@@ -6,9 +6,8 @@ import {
   statusLabel,
   type InspectionRow,
 } from './inspectionBatch';
-import { ERROR_MESSAGES } from './constants';
 import { logError } from './errorLogger';
-import { t } from './i18n';
+import { t, type MessageKey } from './i18n';
 
 type ClipboardOutcome = 'CLIPBOARD_COPIED' | 'CLIPBOARD_NOT_SUPPORTED' | 'CLIPBOARD_COPY_FAILED';
 
@@ -94,7 +93,7 @@ export function createCopyClickHandler(url: string) {
 // Ephemeral state only: locale changes preserve the current draft and results.
 let inspectionInput = '';
 let inspectionRows: InspectionRow[] = [];
-let inspectionFeedback: keyof typeof ERROR_MESSAGES | undefined;
+let inspectionFeedback: MessageKey | undefined;
 
 /** Render a local-only inspection form. All pasted content is rendered as text. */
 export function renderInspection(root: HTMLElement): void {
