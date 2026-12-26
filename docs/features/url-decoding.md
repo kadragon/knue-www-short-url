@@ -186,8 +186,9 @@ range before canonical re-encoding, so malformed rows cannot interrupt the batch
 The input boundary accepts only complete `https://www.knue.ac.kr/s/?<code>` URLs,
 with the configured maximum code length and Sqids alphabet. Other origins,
 paths, credentials, fragments, query parameters, percent-encoded codes, and
-noncanonical Sqids codes are invalid. Expected originals must use the KNUE domain;
-comparison normalizes query ordering only and rejects repeated `key`, `bbsNo`,
+noncanonical Sqids codes are invalid. Expected originals must use the KNUE domain
+and start with `https://` (case-insensitive). Missing slashes count as a mismatch.
+Comparison normalizes query ordering only and rejects repeated `key`, `bbsNo`,
 or `nttNo` parameters. No HTTP existence check is performed.
 
 `?inspect=1` is routed before encode/decode. The default page links to this screen.
