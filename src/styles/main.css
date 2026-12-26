@@ -9,6 +9,7 @@ html, body {
 }
 
 #container {
+    margin-block: auto; /* Keep the top reachable when the card exceeds the viewport. */
     background-color: #ffffff;
     padding: 40px;
     border-radius: 12px;
