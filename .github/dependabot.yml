@@ -10,9 +10,10 @@ updates:
         patterns:
           - "*"
         # Majors arrive as separate PRs so one breaking bump cannot block the rest.
-        update-types:
-          - "minor"
-          - "patch"
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
     ignore:
       # typescript-eslint (peer: typescript <6.1.0) refuses to load on TS 7.
       # Remove once typescript-eslint supports TypeScript 7.
@@ -25,5 +26,9 @@ updates:
       interval: "weekly"
     groups:
       github-actions:
+        patterns:
+          - "*"
+      security-updates:
+        applies-to: security-updates
         patterns:
           - "*"
