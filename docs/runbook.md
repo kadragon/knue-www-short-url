@@ -18,7 +18,7 @@ Runtime: Bun. Build: Vite. Test: Vitest. No server — the build output is stati
 ## Gates
 
 - **pre-commit** (`lefthook.yml`): lint + format-check + test, in parallel. A failure blocks the commit.
-- **CI** (`.github/workflows/ci.yml`, on push/PR to `main`/`develop`): audit (non-blocking) → lint → test with coverage → build. Coverage thresholds in `vite.config.ts` fail the run if unmet.
+- **CI** (`.github/workflows/ci.yml`, on push/PR to `main`/`develop`) runs the non-blocking audit, lint, `bun run format:check`, typecheck, tests with coverage and the build. Coverage thresholds in `vite.config.ts` fail the run if unmet.
 
 ## Failure modes
 
