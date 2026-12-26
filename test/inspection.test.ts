@@ -135,6 +135,10 @@ describe('short URL inspection', () => {
       )
     ).toMatchObject({ status: 'expired', url: original, reason: 'INSPECT_EXPIRED_MISMATCH' });
   });
+  it.each(['https:', 'https:/'])('rejects an incomplete expected URL prefix %s', (prefix) => {
+    const expected = original.replace('https://', prefix);
+    expect(inspectShortUrl(short, expected, now).status).toBe('mismatch');
+  });
   it.each(['HTTPS://WWW.KNUE.AC.KR', 'https://www.knue.ac.kr:443'])(
     'accepts equivalent parsed origins %s',
     (origin) => {
