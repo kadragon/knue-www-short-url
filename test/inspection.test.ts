@@ -148,6 +148,13 @@ describe('short URL inspection', () => {
     expect(rows[0]).toMatchObject({ status: 'mismatch', url: original });
     expect(formatProblemRows(rows)).toContain(expected);
   });
+  it.each(['@www.knue.ac.kr', ':@www.knue.ac.kr', 'www.knue.ac.kr:'])(
+    'rejects empty user information or port in the expected authority %s',
+    (authority) => {
+      const expected = original.replace('www.knue.ac.kr', authority);
+      expect(inspectShortUrl(short, expected, now).status).toBe('mismatch');
+    }
+  );
   it.each(['HTTPS://WWW.KNUE.AC.KR', 'https://www.knue.ac.kr:443'])(
     'accepts equivalent parsed origins %s',
     (origin) => {

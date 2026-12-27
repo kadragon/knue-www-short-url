@@ -126,8 +126,9 @@ export function parseInspectionUrl(input: string): string | undefined {
 /** Compare complete URLs, ignoring query ordering only. */
 export function matchesExpectedUrl(restored: string, expected: string): boolean {
   const trimmed = expected.trim();
-  // Capture the path before URL repairs extra slashes, backslashes or dot segments.
-  const rawPath = /^https:\/\/[^/\\?#]+(\/[^?#]*)/i.exec(trimmed)?.[1];
+  // Check the raw authority and path before URL drops empty user info or ports,
+  // repairs slashes or resolves dot segments.
+  const rawPath = /^https:\/\/[^/\\?#@:\s]+(?::\d+)?(\/[^?#]*)/i.exec(trimmed)?.[1];
   try {
     const actual = new URL(restored);
     if (rawPath !== actual.pathname) return false;
