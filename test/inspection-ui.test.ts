@@ -37,7 +37,11 @@ describe('inspection screen', () => {
     setLocale('en');
     renderInspection(document.getElementById('result')!);
     expect(input().value).toBe(text);
-    expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
+    const rows = document.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(rows).toHaveLength(3);
+    const mismatch = rows[2];
+    expect(mismatch.cells[1].textContent).toBe(link);
+    expect(mismatch.cells[3].textContent).toBe('Original mismatch');
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     document.querySelector<HTMLButtonElement>('#inspect-copy')!.click();
@@ -73,6 +77,9 @@ describe('inspection screen', () => {
     input().dispatchEvent(new Event('input'));
     expect(document.querySelector('tbody')).toBeNull();
     expect(document.querySelector<HTMLButtonElement>('#inspect-copy')!.disabled).toBe(true);
+    setLocale('en');
+    renderInspection(document.getElementById('result')!);
+    expect(document.querySelector('[role="status"]')!.textContent).toBe('');
   });
   it('continues inspecting valid rows after an unsafe numeric code', () => {
     renderInspection(document.getElementById('result')!);

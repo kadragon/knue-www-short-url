@@ -22,6 +22,8 @@ describe('Validators Module', () => {
       ['?inspect=1', { mode: 'inspect' }],
       ['?site=www&inspect=1', { mode: 'inspect' }],
       ['?abc&inspect=1', { mode: 'inspect' }],
+      ['?abc&inspect=1&inspect=0', { mode: 'inspect' }],
+      ['?abc&inspect=0&inspect=1', { mode: 'decode', code: 'abc' }],
     ])('should route %j to %o', (search, route) => {
       expect(parseRoute(search)).toEqual(route);
     });
@@ -219,14 +221,30 @@ describe('main.ts Logic', () => {
   });
 
   describe('Decode Mode', () => {
-    it('should redirect to the decoded URL on successful decode', () => {
+    it('should redirect and count the short link under its deployment path', () => {
+      window.location.pathname = '/s/';
       window.location.search = `?${CODE}`;
 
       runOnload();
 
       expect(window.location.href).toBe(ORIGINAL);
-      // Analytics ping fires once for a successful (KNUE-valid) decode.
       expect(fetch).toHaveBeenCalledTimes(1);
+      const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+      expect(body.payload.url).toBe(`/s/?${CODE}`);
+    });
+
+    it('should still redirect if analytics throws before returning a promise', () => {
+      window.location.search = `?${CODE}`;
+      vi.mocked(fetch).mockImplementationOnce(() => {
+        throw new Error('Network unavailable');
+      });
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        runOnload();
+        expect(window.location.href).toBe(ORIGINAL);
+      } finally {
+        consoleSpy.mockRestore();
+      }
     });
 
     it.each(['fbclid=IwAR0abc', 'utm_source=x', 'utm_source=x&utm_medium=y'])(
@@ -475,7 +493,8 @@ describe('main.ts Logic', () => {
       expect(document.querySelector('a')?.href).toBe(`https://knue.url.kr/?${code}`);
     });
 
-    it('should copy to clipboard on successful clipboard write', async () => {
+    it('should copy the full short link including the deployment path', async () => {
+      window.location.pathname = '/s/';
       window.location.search = QUERY;
 
       const mockClipboard = {
@@ -494,7 +513,9 @@ describe('main.ts Logic', () => {
       // The click copies the link instead of following it.
       expect(link.dispatchEvent(new MouseEvent('click', { cancelable: true }))).toBe(false);
 
-      expect(mockClipboard.writeText).toHaveBeenCalledWith(SHORT_URL);
+      const deployedUrl = `https://knue.url.kr/s/?${CODE}`;
+      expect(link.getAttribute('href')).toBe(deployedUrl);
+      expect(mockClipboard.writeText).toHaveBeenCalledWith(deployedUrl);
       await flushPromises();
       expect(window.alert).toHaveBeenCalledExactlyOnceWith('클립보드에 복사되었습니다.');
     });

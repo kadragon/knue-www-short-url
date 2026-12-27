@@ -155,6 +155,11 @@ describe('URL Encoding/Decoding', () => {
     }
   });
 
+  it('rejects a code with an expiry encoded using the pre-expiry configuration', () => {
+    const code = new Sqids().encode([1, 1, 2, 3, 40000]);
+    expect(decodeURL(code, Date.UTC(2026, 0, 1))).toEqual({ error: '잘못된 코드입니다.' });
+  });
+
   it('restores a first-configuration code when the current site is unknown', () => {
     const code = new Sqids().encode([3, 2548, 13, 328002]);
     expect(sqids.encode([120849, 45, 54866, 12])).toBe(code);

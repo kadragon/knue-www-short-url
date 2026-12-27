@@ -66,7 +66,7 @@ describe('short URL inspection', () => {
       });
     }
   });
-  it('compares normalized query order but rejects duplicate identity fields and other hosts', () => {
+  it('compares the full original URL regardless of query order', () => {
     expect(
       inspectShortUrl(
         short,
@@ -76,6 +76,8 @@ describe('short URL inspection', () => {
     ).toBe('valid');
     for (const expected of [
       original + '&key=1',
+      original + '&page=2',
+      original + '#comments',
       original.replace('www.knue.ac.kr', 'evil.test'),
       'bad',
     ]) {
