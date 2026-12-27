@@ -175,10 +175,10 @@ export function decodeURL(code: string, now: number = Date.now()): DecodeResult 
   return { url: result.url };
 }
 
-/** Either a restored URL or the reason there is none. Both kinds can be expired. */
-type DecodeDetails = { expired: boolean } & (
-  { url: string; reason?: undefined } | { reason: MessageKey; url?: undefined }
-);
+/** Only a restorable URL can expire. */
+type DecodeDetails =
+  | { url: string; expired: boolean; reason?: undefined }
+  | { reason: MessageKey; expired: false; url?: undefined };
 
 /**
  * Decodes a code only when the numbers encode back to that same code.
@@ -214,12 +214,12 @@ function decodeDetails(code: string, now: number): DecodeDetails {
 
   const [siteNum, key, bbsNo, nttNo, expiryEpochDay] = arr;
 
-  const expired = arr.length === 5 && toKstEpochDay(now) > expiryEpochDay;
-
   const site = siteMapReverse.get(siteNum);
   if (!site) {
-    return { reason: 'UNKNOWN_SITE_CODE', expired };
+    return { reason: 'UNKNOWN_SITE_CODE', expired: false };
   }
+
+  const expired = arr.length === 5 && toKstEpochDay(now) > expiryEpochDay;
 
   const url = new URL(`https://www.knue.ac.kr/${site}/selectBbsNttView.do`);
   url.search = new URLSearchParams({

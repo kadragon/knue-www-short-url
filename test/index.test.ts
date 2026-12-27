@@ -143,6 +143,18 @@ describe('URL Encoding/Decoding', () => {
     });
   });
 
+  it('reports an unknown site even when the encoded expiry has passed', () => {
+    const now = Date.UTC(2026, 0, 1);
+    const unknown = [999999, 1, 2, 3];
+    for (const code of [sqids.encode(unknown), sqids.encode([...unknown, 1])]) {
+      expect(decodeURL(code, now)).toEqual({ error: '존재하지 않는 사이트 코드입니다.' });
+      expect(inspectShortUrl(`https://www.knue.ac.kr/s/?${code}`, undefined, now)).toEqual({
+        status: 'invalid',
+        reason: 'UNKNOWN_SITE_CODE',
+      });
+    }
+  });
+
   it('restores a first-configuration code when the current site is unknown', () => {
     const code = new Sqids().encode([3, 2548, 13, 328002]);
     expect(sqids.encode([120849, 45, 54866, 12])).toBe(code);
