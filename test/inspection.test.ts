@@ -139,6 +139,22 @@ describe('short URL inspection', () => {
     const expected = original.replace('https://', prefix);
     expect(inspectShortUrl(short, expected, now).status).toBe('mismatch');
   });
+  it.each([
+    original.replace('https://', 'https:///'),
+    original.replace('/www/', '\\www\\'),
+    original.replace('/www/', '/grad/../www/'),
+  ])('flags an expected URL that requires path repair: %s', (expected) => {
+    const rows = inspectBatch(`${short}\t${expected}`, now);
+    expect(rows[0]).toMatchObject({ status: 'mismatch', url: original });
+    expect(formatProblemRows(rows)).toContain(expected);
+  });
+  it.each(['@www.knue.ac.kr', ':@www.knue.ac.kr', 'www.knue.ac.kr:'])(
+    'rejects empty user information or port in the expected authority %s',
+    (authority) => {
+      const expected = original.replace('www.knue.ac.kr', authority);
+      expect(inspectShortUrl(short, expected, now).status).toBe('mismatch');
+    }
+  );
   it.each(['HTTPS://WWW.KNUE.AC.KR', 'https://www.knue.ac.kr:443'])(
     'accepts equivalent parsed origins %s',
     (origin) => {

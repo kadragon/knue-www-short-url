@@ -188,9 +188,12 @@ export function renderInspection(root: HTMLElement): void {
     renderInspection(root);
     root.querySelector<HTMLButtonElement>('#inspect-run')?.focus();
   });
+  let latestCopy = 0;
   copy.addEventListener('click', async () => {
+    const attempt = ++latestCopy;
     const copiedRows = inspectionRows;
     await writeClipboard(formatProblemRows(copiedRows), (outcome) => {
+      if (attempt !== latestCopy) return;
       if (inspectionRows !== copiedRows || !root.contains(feedback)) return;
       inspectionFeedback = outcome;
       feedback.textContent = t(outcome);

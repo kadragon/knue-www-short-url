@@ -106,6 +106,26 @@ describe('inspection screen', () => {
     expect(writeText.mock.calls[0][0]).toContain('만료');
     expect(writeText.mock.calls[0][0]).toContain('다르거나');
   });
+  it('keeps the latest copy feedback when an earlier write fails late', async () => {
+    renderInspection(document.getElementById('result')!);
+    input().value = 'invalid';
+    run();
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<void>((_, reject) => {
+      rejectFirst = reject;
+    });
+    const writeText = vi.fn().mockReturnValueOnce(first).mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const copy = document.querySelector<HTMLButtonElement>('#inspect-copy')!;
+    const feedback = document.querySelector('[role="status"]')!;
+    copy.click();
+    copy.click();
+    await Promise.resolve();
+    expect(feedback.textContent).toContain('복사되었습니다');
+    rejectFirst(new Error('denied'));
+    await Promise.resolve();
+    expect(feedback.textContent).toContain('복사되었습니다');
+  });
   it.each(['input', 'rerender'])('ignores pending clipboard feedback after %s', async (change) => {
     const root = document.getElementById('result')!;
     renderInspection(root);
