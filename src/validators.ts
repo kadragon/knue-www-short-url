@@ -126,10 +126,11 @@ export function parseInspectionUrl(input: string): string | undefined {
 /** Compare complete URLs, ignoring query ordering only. */
 export function matchesExpectedUrl(restored: string, expected: string): boolean {
   const trimmed = expected.trim();
-  // The URL parser silently repairs missing slashes after the scheme.
-  if (!/^https:\/\//i.test(trimmed)) return false;
+  // Capture the path before URL repairs extra slashes, backslashes or dot segments.
+  const rawPath = /^https:\/\/[^/\\?#]+(\/[^?#]*)/i.exec(trimmed)?.[1];
   try {
     const actual = new URL(restored);
+    if (rawPath !== actual.pathname) return false;
     const candidate = new URL(trimmed);
     if (
       candidate.origin !== new URL(VALIDATION.KNUE_DOMAIN).origin ||
