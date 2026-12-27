@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import Sqids from 'sqids';
-import { encodeURL, decodeURL, toKstEpochDay } from '../src/urlEncoder';
+import { encodeURL, decodeURL, inspectShortUrl, toKstEpochDay } from '../src/urlEncoder';
 import { siteMap } from '../src/knueSites';
 
 // Mirrors the Sqids config in src/urlEncoder.ts so we can craft a code that
@@ -140,6 +140,25 @@ describe('URL Encoding/Decoding', () => {
   ])('should restore the code %s issued with the first configuration', (code, query) => {
     expect(decodeURL(code)).toEqual({
       url: `https://www.knue.ac.kr/www/selectBbsNttView.do?${query}`,
+    });
+  });
+
+  it('restores a first-configuration code when the current site is unknown', () => {
+    const code = new Sqids().encode([3, 2548, 13, 328002]);
+    expect(sqids.encode([120849, 45, 54866, 12])).toBe(code);
+    const url = 'https://www.knue.ac.kr/edupol/selectBbsNttView.do?key=2548&bbsNo=13&nttNo=328002';
+    expect(decodeURL(code)).toEqual({ url });
+    expect(inspectShortUrl(`https://www.knue.ac.kr/s/?${code}`)).toMatchObject({
+      status: 'valid',
+      url,
+    });
+  });
+
+  it('prefers the current site when both configurations identify known sites', () => {
+    const code = new Sqids().encode([17, 7378, 301, 1141392]);
+    expect(sqids.encode([26, 34, 179168, 82014750])).toBe(code);
+    expect(decodeURL(code)).toEqual({
+      url: 'https://www.knue.ac.kr/artedu/selectBbsNttView.do?key=34&bbsNo=179168&nttNo=82014750',
     });
   });
 

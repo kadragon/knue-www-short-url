@@ -196,10 +196,14 @@ function decodeCanonical(encoder: Sqids, code: string): number[] | undefined {
 
 /** Reads the numbers of a code this app can have issued, or undefined for any other string. */
 function decodeNumbers(code: string): number[] | undefined {
-  const current = decodeCanonical(sqids, code);
-  if (current?.length === 4 || current?.length === 5) return current;
+  const numbers = decodeCanonical(sqids, code);
+  const current = numbers?.length === 4 || numbers?.length === 5 ? numbers : undefined;
+  if (current && siteMapReverse.has(current[0])) return current;
+
+  // A legacy code can also round-trip with the current alphabet but name an unknown site.
   const first = decodeCanonical(firstSqids, code);
-  return first?.length === 4 ? first : undefined;
+  if (first?.length === 4 && (!current || siteMapReverse.has(first[0]))) return first;
+  return current;
 }
 
 function decodeDetails(code: string, now: number): DecodeDetails {
